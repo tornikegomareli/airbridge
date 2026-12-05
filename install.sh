@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs or updates airbridge. It builds the newest release from source and puts it on your PATH.
 #
-#   curl -fsSL https://raw.githubusercontent.com/InsaneArts/airbridge/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/tornikegomareli/airbridge/main/install.sh | sh
 #
 # Run it again, or run `airbridge update`, to update.
 # In a checkout, `./install.sh --here` installs that checkout as it is.
@@ -10,7 +10,7 @@ set -eu
 # The whole script is one function, so the shell reads it all before it runs any of it.
 # That keeps a half-downloaded script, or one replaced by its own update, from running.
 main() {
-  repo="${AIRBRIDGE_REPO:-https://github.com/InsaneArts/airbridge.git}"
+  repo="${AIRBRIDGE_REPO:-https://github.com/tornikegomareli/airbridge.git}"
   src="${AIRBRIDGE_SRC:-$HOME/.local/share/airbridge/src}"
   bin="${AIRBRIDGE_BIN:-$HOME/.local/bin}"
   home="${AIRBRIDGE_HOME:-$HOME/.airbridge}"

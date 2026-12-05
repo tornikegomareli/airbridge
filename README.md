@@ -9,7 +9,7 @@ You leave the Mac at home, take the iPhone, and tell Claude Code or Codex: "run 
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/InsaneArts/airbridge/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tornikegomareli/airbridge/main/install.sh | sh
 ```
 
 The installer builds airbridge from source and puts it in `~/.local/bin`. It gives Claude Code, Codex and pi a skill named `airbridge`. Then run:
@@ -89,6 +89,10 @@ rm -rf ~/.claude/skills/airbridge ~/.codex/skills/airbridge ~/.pi/agent/skills/a
 ```sh
 airbridge update
 ```
+
+## License
+
+MIT. See `LICENSE`.
 
 ## Develop
 

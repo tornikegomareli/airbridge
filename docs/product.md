@@ -1,6 +1,6 @@
 # AirBridge product scope
 
-Date: 2026-12-05. Lines marked **assumed** are my choice until Tornike confirms them.
+Date: 2026-12-05.
 
 ## What it is
 
@@ -62,12 +62,13 @@ It is not a bridge. When a bridge runs, AirBridge uses the direct path by itself
 - Mac: Xcode 27 or later, Tailscale with HTTPS certificates.
 - iPhone: paired with Xcode once, Developer Mode on, Tailscale on.
 
-## How it is shipped (assumed)
+## How it is shipped
 
-- Open source under the MIT license, in the InsaneArts organization on GitHub, as duorex is.
-- Install: `curl -fsSL https://raw.githubusercontent.com/InsaneArts/airbridge/main/install.sh | sh`. It builds from source, as duorex does.
+- MIT license. The repository is `tornikegomareli/airbridge` on GitHub, private for now.
+- Install: `curl -fsSL https://raw.githubusercontent.com/tornikegomareli/airbridge/main/install.sh | sh`. It builds from source, as duorex does.
 - Releases: a GitHub release per version, with notes from `CHANGELOG.md`, made by `scripts/release.sh`.
 - Name: AirBridge, command `airbridge`.
+- While the repository is private, the install line works only for an account with access to it.
 
 ## How we know it works
 
