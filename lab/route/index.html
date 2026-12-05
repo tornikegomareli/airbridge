@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Route lab</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --accent: oklch(0.47 0.115 163);
+  --on-accent: oklch(0.99 0 0);
+  --paper: oklch(0.985 0.003 150);
+  --ink: oklch(0.2 0.02 165);
+  --muted: oklch(0.5 0.015 165);
+  --line: rgb(0 40 20 / 0.1);
+  --track: rgb(0 40 20 / 0.2);
+  --tile: oklch(0.94 0.006 160);
+  --shade: oklch(0.88 0.01 160);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: oklch(0.8 0.15 161);
+    --on-accent: oklch(0.2 0.04 165);
+    --paper: oklch(0.16 0.008 165);
+    --ink: oklch(0.95 0.005 160);
+    --muted: oklch(0.7 0.012 165);
+    --line: oklch(0.27 0.008 165);
+    --track: oklch(0.38 0.012 165);
+    --tile: oklch(0.23 0.008 165);
+    --shade: oklch(0.3 0.01 165);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.4 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main {
+  max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;
+  padding: calc(16px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));
+}
+.label, label span:first-child { font: 600 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* The stage is the route exactly as the install page shows it. */
+.stage { position: sticky; top: 0; z-index: 1; margin: 0 -24px; padding: 12px 24px 10px; background: var(--paper); border-bottom: 1px solid var(--line); -webkit-tap-highlight-color: transparent; }
+.stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+.stage path, .stage line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.track { stroke: var(--track); stroke-width: 1.5; stroke-dasharray: 3 6; }
+.crossed { stroke: var(--accent); }
+.from { fill: var(--accent); }
+.to { fill: var(--paper); stroke: var(--track); stroke-width: 1.5; transition: fill 0.2s ease-out, stroke 0.2s ease-out; }
+.to.arrived { fill: var(--accent); stroke: var(--accent); }
+.ring { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ring.pulse { animation: pulse 0.55s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes pulse { from { opacity: 0.6; scale: 1; } to { opacity: 0; scale: var(--ring, 2.4); } }
+/* The inner group fades and shrinks. The outer group is moved by the script. */
+#body { transform-box: fill-box; transform-origin: center; opacity: 0; scale: 0.9; transition: opacity 0.2s ease-out, scale 0.2s ease-out; }
+#body.out { opacity: 1; scale: 1; }
+#body.landed { opacity: 0; scale: 0.5; transition: opacity 0.24s ease-in, scale 0.24s ease-in; }
+.ends { display: flex; justify-content: space-between; margin-top: 8px; }
+.ends div { display: flex; flex-direction: column; gap: 3px; }
+.ends div:last-child { text-align: right; }
+.ends strong { font: 500 14px/1.3 var(--mono); }
+.status { margin: 10px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tabs button, .row button {
+  height: 44px; border: 0; border-radius: 11px; background: var(--tile); color: var(--ink); font: 600 15px/1 -apple-system, system-ui, sans-serif;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale 0.12s ease-out;
+}
+.tabs button:active, .row button:active { scale: 0.97; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.row .primary { background: var(--accent); color: var(--on-accent); }
+.knobs { display: flex; flex-direction: column; gap: 14px; }
+label { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
+label output { font: 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+label input[type=range] { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+label select { grid-column: 1 / -1; height: 44px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); color: var(--ink); font: 15px -apple-system, system-ui, sans-serif; padding: 0 10px; }
+label[hidden] { display: none; }
+.note { font: 13px/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere; min-height: 1.45em; margin: 0; }
+.saved { display: flex; flex-wrap: wrap; gap: 6px; }
+.saved button { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: none; color: var(--ink); font: 12px var(--mono); }
+@media (prefers-reduced-motion: reduce) { #body, .to, .ring { transition: none; animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="stage" id="stage" aria-label="The route. Tap it for a new download.">
+    <svg id="svg" aria-hidden="true">
+      <path class="track" id="track"/>
+      <path class="crossed" id="crossed"/>
+      <circle class="ring" id="ring" r="5"/>
+      <circle class="from" id="from" r="5"/>
+      <circle class="to" id="to" r="5"/>
+      <g id="parcel"><g id="body"></g></g>
+    </svg>
+    <div class="ends">
+      <div><span class="label">From</span><strong>MacBook Pro</strong></div>
+      <div><span class="label">To</span><strong>iPhone</strong></div>
+    </div>
+    <p class="status" id="status">Tap the route for a new download.</p>
+  </section>
+
+  <div class="tabs" id="modes" role="group" aria-label="How the package travels">
+    <button data-mode="ride">Ride</button>
+    <button data-mode="hang">Hang</button>
+    <button data-mode="fly">Fly</button>
+  </div>
+
+  <div class="knobs" id="knobs"></div>
+
+  <div class="row">
+    <button id="again">Replay</button>
+    <button id="save" class="primary">Save this one</button>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="saved" id="saved"></div>
+</main>
+
+<script>
+(() => {
+  // Every taste decision is in this object, with the seed. render() reads nothing else.
+  const defaults = {
+    seed: 7, mode: "hang", shape: "iso", look: "outline",
+    size: 22, arc: 34, lineWidth: 3, smoothing: 0.35, seconds: 6,
+    tilt: 1, hang: 13, swing: 1, damping: 0.35, lift: 12, bob: 2, ring: 2.4,
+  };
+  // name, label, min, max, step, and the modes that use it.
+  const knobs = [
+    ["shape", "Package", ["iso", "front"]],
+    ["look", "Look", ["outline", "solid"]],
+    ["size", "Size", 14, 34, 1],
+    ["arc", "Arc height", 6, 56, 1],
+    ["lineWidth", "Line", 1.5, 5, 0.5],
+    ["smoothing", "Smoothing", 0.05, 1.2, 0.05],
+    ["tilt", "Tilt with the slope", 0, 1, 0.05, ["ride", "fly"]],
+    ["hang", "Rope length", 6, 28, 1, ["hang"]],
+    ["swing", "Swing", 0, 2.5, 0.1, ["hang"]],
+    ["damping", "Swing settles", 0.1, 1, 0.05, ["hang"]],
+    ["lift", "Height above the line", 4, 26, 1, ["fly"]],
+    ["bob", "Bob", 0, 5, 0.5, ["fly"]],
+    ["ring", "Arrival ring", 1, 4, 0.1],
+    ["seconds", "Download takes (s)", 2, 20, 1],
+  ];
+
+  let config = { ...defaults, ...JSON.parse(localStorage.getItem("route-lab") || "{}") };
+  const params = new URLSearchParams(location.search);
+  for (const [key, value] of params) if (key in config) config[key] = isNaN(value) ? value : Number(value);
+  const freeze = params.has("freeze") ? Number(params.get("freeze")) : null;
+
+  const $ = id => document.getElementById(id);
+  const svg = $("svg"), track = $("track"), crossed = $("crossed"), parcel = $("parcel"), body = $("body");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // A small seeded generator, so a saved seed gives the same download again.
+  const mulberry32 = seed => () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+
+  // The download, as the server reports it: one new number each second, in uneven steps.
+  const downloadSteps = c => {
+    const random = mulberry32(c.seed);
+    const count = Math.max(2, Math.round(c.seconds));
+    const weights = Array.from({ length: count }, () => 0.35 + random() * (random() < 0.2 ? 0.1 : 1.3));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let sum = 0;
+    return weights.map(w => (sum += w) / total);
+  };
+
+  const box = c => {
+    const s = c.size, solid = c.look === "solid";
+    const stroke = solid ? "none" : "var(--ink)";
+    if (c.shape === "front") {
+      const h = s * 0.84;
+      return `<rect x="${-s / 2}" y="${-h / 2}" width="${s}" height="${h}" rx="${s * 0.14}" fill="${solid ? "var(--accent)" : "var(--paper)"}" stroke="${stroke}" stroke-width="1.5"/>
+        <line x1="0" y1="${-h / 2 + 1}" x2="0" y2="${-h / 2 + h * 0.4}" stroke="${solid ? "var(--on-accent)" : "var(--accent)"}" stroke-width="${Math.max(2, s * 0.14)}" stroke-linecap="butt"/>`;
+    }
+    const w = s * 0.5, a = s * 0.29, b = s * 0.56;
+    const top = [0, -b], right = [w, -a], left = [-w, -a], lowRight = [w, a], lowLeft = [-w, a], low = [0, b], mid = [0, 0];
+    // The fill goes into style, because a presentation attribute does not take color-mix().
+    const face = (points, fill) => `<path d="M${points.map(p => p.join(" ")).join(" L")} Z" style="fill: ${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
+    const tape = `<path d="M${-w / 2} ${-(a + b) / 2} L${w / 2} ${-a / 2} L${w / 2} ${a * 0.35}" fill="none" stroke="${solid ? "var(--on-accent)" : "var(--accent)"}" stroke-width="${Math.max(1.8, s * 0.11)}"/>`;
+    return solid
+      ? face([top, right, mid, left], "color-mix(in oklch, var(--accent) 78%, white)") + face([left, mid, low, lowLeft], "var(--accent)")
+        + face([right, lowRight, low, mid], "color-mix(in oklch, var(--accent) 82%, black)") + tape
+      : face([top, right, mid, left], "var(--paper)") + face([left, mid, low, lowLeft], "var(--tile)")
+        + face([right, lowRight, low, mid], "var(--shade)") + tape;
+  };
+
+  let run = 0;
+  const render = c => {
+    const mine = ++run;
+    const baseline = 60, peak = baseline - c.arc;
+    const top = peak - c.size - (c.mode === "fly" ? c.lift + c.bob : 0) - 8;
+    const bottom = baseline + (c.mode === "hang" ? c.hang + c.size : 0) + 12;
+    svg.setAttribute("viewBox", `0 ${top} 320 ${bottom - top}`);
+    const d = `M8 ${baseline} Q160 ${baseline - 2 * c.arc} 312 ${baseline}`;
+    track.setAttribute("d", d);
+    crossed.setAttribute("d", d);
+    crossed.style.strokeWidth = c.lineWidth;
+    for (const id of ["from", "to", "ring"]) { $(id).setAttribute("cy", baseline); $(id).setAttribute("cx", id === "from" ? 8 : 312); }
+    $("ring").style.setProperty("--ring", c.ring);
+    $("ring").classList.remove("pulse");
+    $("to").classList.remove("arrived");
+    const rope = c.mode === "hang" ? `<line x1="0" y1="0" x2="0" y2="${c.hang}" stroke="var(--ink)" stroke-width="1.2"/><circle r="2.6" fill="var(--ink)"/>` : "";
+    const offset = c.mode === "hang" ? c.hang + c.size * 0.5 : c.mode === "fly" ? -(c.lift + c.size * 0.5) : -(c.size * 0.5 + c.lineWidth / 2);
+    body.innerHTML = rope + `<g transform="translate(0 ${offset})">${box(c)}</g>`;
+    body.classList.remove("landed", "out");
+
+    const span = track.getTotalLength();
+    crossed.style.strokeDasharray = span;
+    const steps = downloadSteps(c);
+    const megabytes = 26;
+    let shown = 0, speed = 0, angle = 0, spin = 0, landed = false, last = performance.now(), started = last;
+
+    const place = (now, dt) => {
+      const point = track.getPointAtLength(shown * span);
+      const ahead = track.getPointAtLength(Math.min(span, shown * span + 1));
+      const slope = Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180 / Math.PI;
+      crossed.style.strokeDashoffset = span * (1 - shown);
+      crossed.style.visibility = shown > 0.002 ? "visible" : "hidden";
+      let turn = slope * c.tilt, lift = 0;
+      if (c.mode === "hang") {
+        // The box hangs from the line. It trails behind while it moves and swings when the speed changes.
+        const target = reduced ? 0 : -Math.max(-0.9, Math.min(0.9, speed * 2.2 * c.swing));
+        const stiffness = 60, drag = 2 * Math.sqrt(stiffness) * c.damping;
+        spin += ((target - angle) * stiffness - spin * drag) * dt;
+        angle = Math.max(-0.9, Math.min(0.9, angle + spin * dt));
+        turn = angle * 180 / Math.PI;
+      } else if (c.mode === "fly") {
+        lift = reduced ? 0 : Math.sin(now / 260) * c.bob;
+      }
+      parcel.setAttribute("transform", `translate(${point.x.toFixed(2)} ${(point.y + lift).toFixed(2)}) rotate(${turn.toFixed(2)})`);
+    };
+
+    const frame = now => {
+      if (mine !== run) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const elapsed = (now - started) / 1000 - 0.6;
+      const step = Math.floor(elapsed);
+      const target = elapsed < 0 ? 0 : step >= steps.length ? 1 : steps[Math.max(0, step)];
+      if (elapsed >= 0) body.classList.add("out");
+      const before = shown;
+      // The shown value follows the reported value smoothly, as the real page must.
+      shown += (target - shown) * (reduced ? 1 : 1 - Math.exp(-dt / c.smoothing));
+      if (target === 1 && 1 - shown < 0.004) shown = 1;
+      speed += ((shown - before) / Math.max(dt, 0.001) - speed) * Math.min(1, dt * 12);
+      place(now, dt);
+      $("status").textContent = shown >= 1 ? "Downloaded. iOS is installing it."
+        : elapsed < 0 ? "Confirm the install, and stay on this page."
+        : "Downloading, " + (target * megabytes).toFixed(1) + " MB of " + megabytes.toFixed(1) + " MB";
+      if (shown >= 1 && !landed && Math.abs(angle) < 0.06 && Math.abs(spin) < 0.4) {
+        landed = true;
+        body.classList.add("landed");
+        $("to").classList.add("arrived");
+        $("ring").classList.add("pulse");
+      }
+      if (!landed) requestAnimationFrame(frame);
+    };
+
+    if (freeze !== null) {
+      // One still picture at a given share of the download, for checks.
+      shown = freeze; speed = 0.12; angle = c.mode === "hang" ? -0.26 * c.swing : 0;
+      body.classList.add("out");
+      body.style.transition = "none";
+      place(0, 0);
+      parcel.setAttribute("transform", parcel.getAttribute("transform").replace(/rotate\([^)]*\)/, c.mode === "hang" ? `rotate(${(angle * 180 / Math.PI).toFixed(1)})` : "$&"));
+      return;
+    }
+    requestAnimationFrame(frame);
+  };
+
+  // The panel.
+  const panel = $("knobs");
+  const draw = () => {
+    localStorage.setItem("route-lab", JSON.stringify(config));
+    for (const button of $("modes").children) button.setAttribute("aria-pressed", button.dataset.mode === config.mode);
+    for (const row of panel.children) {
+      const modes = row.dataset.modes;
+      row.hidden = !!modes && !modes.split(",").includes(config.mode);
+    }
+    render(config);
+  };
+  for (const [name, title, ...rest] of knobs) {
+    const row = document.createElement("label");
+    if (Array.isArray(rest[0])) {
+      row.innerHTML = `<span>${title}</span><span></span><select>${rest[0].map(o => `<option>${o}</option>`).join("")}</select>`;
+      const select = row.querySelector("select");
+      select.value = config[name];
+      select.addEventListener("change", () => { config[name] = select.value; draw(); });
+    } else {
+      const [min, max, step, modes] = rest;
+      if (modes) row.dataset.modes = modes.join(",");
+      row.innerHTML = `<span>${title}</span><output>${config[name]}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${config[name]}">`;
+      const input = row.querySelector("input"), output = row.querySelector("output");
+      input.addEventListener("input", () => { config[name] = Number(input.value); output.textContent = input.value; draw(); });
+    }
+    panel.append(row);
+  }
+  $("modes").addEventListener("click", event => {
+    const mode = event.target.dataset.mode;
+    if (mode) { config.mode = mode; draw(); }
+  });
+  $("stage").addEventListener("click", () => { config.seed = Math.floor(Math.random() * 100000); $("note").textContent = "seed " + config.seed; draw(); });
+  $("again").addEventListener("click", draw);
+
+  const apply = saved => {
+    localStorage.setItem("route-lab", JSON.stringify({ ...defaults, ...saved }));
+    location.href = location.pathname;
+  };
+  const listSaved = async () => {
+    const list = await fetch("saved").then(r => r.json()).catch(() => []);
+    $("saved").replaceChildren(...list.map(item => {
+      const button = document.createElement("button");
+      button.textContent = item.config.mode + " " + item.name.slice(9, 15).replace(/(..)(..)(..)/, "$1:$2:$3");
+      button.addEventListener("click", () => apply(item.config));
+      return button;
+    }));
+  };
+  $("save").addEventListener("click", async () => {
+    const text = JSON.stringify(config, null, 2);
+    navigator.clipboard?.writeText(text).catch(() => {});
+    const reply = await fetch("save", { method: "POST", headers: { "Content-Type": "application/json" }, body: text }).then(r => r.json()).catch(() => null);
+    $("note").textContent = reply?.path ? "Saved to " + reply.path : "Copied. The Mac did not answer, so no file was written.";
+    listSaved();
+  });
+
+  $("note").textContent = "seed " + config.seed;
+  listSaved();
+  draw();
+})();
+</script>
+</body>
+</html>
