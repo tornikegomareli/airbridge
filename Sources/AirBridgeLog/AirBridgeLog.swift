@@ -44,7 +44,8 @@ private nonisolated final class Shipper: @unchecked Sendable {
             self.capture(STDERR_FILENO)
 
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
-            timer.schedule(deadline: .now(), repeating: 1)
+            // A short wait, so the first post also carries what the app prints while it starts.
+            timer.schedule(deadline: .now() + 0.3, repeating: 1)
             timer.setEventHandler {
                 self.collectLoggerEntries()
                 self.post()
@@ -52,6 +53,34 @@ private nonisolated final class Shipper: @unchecked Sendable {
             timer.resume()
             self.timer = timer
         }
+        // The name of UIApplication.willResignActiveNotification, without a need for UIKit.
+        let leaving = Notification.Name("UIApplicationWillResignActiveNotification")
+        NotificationCenter.default.addObserver(forName: leaving, object: nil, queue: nil) { _ in
+            self.sendBeforeSuspension()
+        }
+    }
+
+    /// Sends the waiting lines when the user leaves the app.
+    ///
+    /// iOS suspends an app soon after that, and a suspended app sends nothing. The user often
+    /// leaves the app to write to the agent, so without this the last lines would wait for the
+    /// next time the app is open.
+    private func sendBeforeSuspension() {
+        #if os(iOS)
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "airbridge logs") { expired in
+            guard !expired else { return }
+            self.queue.async {
+                self.collectLoggerEntries()
+                self.post()
+            }
+            // The process stays awake while this block runs, and the timer keeps posting.
+            // Stop when nothing waits, or after 8 seconds.
+            for _ in 0..<40 {
+                Thread.sleep(forTimeInterval: 0.2)
+                if self.queue.sync(execute: { self.pending.isEmpty && !self.postInFlight }) { return }
+            }
+        }
+        #endif
     }
 
     /// Routes a standard stream through a pipe. The original stream still gets every byte, so
