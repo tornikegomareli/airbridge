@@ -10,7 +10,7 @@ struct HelloApp: App {
         // Replace the host with your Mac's tailnet name. 'airbridge doctor' prints it.
         AirBridgeLog.start(server: URL(string: "https://mac.example.ts.net:47443")!)
         #endif
-        print("hello from print")
+        print("hello from print, cellular build")
         logger.notice("hello from Logger")
     }
 
@@ -28,6 +28,8 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Text("AirBridge Hello")
                 .font(.title)
+            Text("Delivered over cellular")
+                .foregroundStyle(.secondary)
             Text("Taps: \(taps)")
             Button("Tap") {
                 taps += 1

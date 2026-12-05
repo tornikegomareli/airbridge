@@ -39,9 +39,9 @@ Done when: `airbridge logs` shows a `print` line and a `Logger` line from the ex
 
 ## 4. OTA publish
 
-Status: done on Wi-Fi with Tailscale. Cellular not tested.
+Status: done, on Wi-Fi and on cellular only.
 
-Verified: on Doomile (iOS 27.2.1), a development-signed IPA installed through the `itms-services` link. `appstored` fetched the manifest and the IPA through `tailscale serve`, `status` moved to `downloaded`, and the app appeared in the device's app list, where it was absent before. No Ad Hoc export is needed. Two bugs were found and fixed on the way: the IPA held `._` files that broke the signature, and a retry on the phone installed an older build, so each app now has one published build.
+Verified: on Doomile (iOS 27.2.1), a development-signed IPA installed through the `itms-services` link. `appstored` fetched the manifest and the IPA through `tailscale serve`, `status` moved to `downloaded`, and the app appeared in the device's app list, where it was absent before. No Ad Hoc export is needed. With Wi-Fi off, the same flow worked on cellular only, through a Tailscale relay: `airbridge run` chose OTA by itself, and the phone downloaded and installed a changed build. Two bugs were found and fixed on the way: the IPA held `._` files that broke the signature, and a retry on the phone installed an older build, so each app now has one published build.
 
 - Profile check, IPA, manifest, install page, build folder, cleanup of old builds.
 - `airbridge server` and its start on demand. `tailscale serve` setup.
@@ -54,9 +54,9 @@ Needs Tornike: Tailscale on for Doomile, and the taps.
 
 ## 5. Logs on OTA
 
-Status: done on Wi-Fi with Tailscale. Cellular not tested.
+Status: done, on Wi-Fi and on cellular only.
 
-Verified: after the OTA install on Doomile, the app was started without a console. `airbridge status` moved to `launched`, and `airbridge logs` showed `[app] hello from Logger` and `hello from print`, sent by the drop-in over the tailnet. A test also runs the drop-in and the server in one process.
+Verified: after the OTA install on Doomile, the app was started without a console. `airbridge status` moved to `launched`, and `airbridge logs` showed `[app] hello from Logger` and `hello from print`, sent by the drop-in over the tailnet. On cellular only, the changed build reported `launched` 4 seconds after its start, and its `Logger` line and its changed `print` line arrived. A test also runs the drop-in and the server in one process.
 
 - `AirBridgeLog.swift`: launch event, stdout and stderr capture, `OSLogStore` polling, batching.
 - `POST /log` in the server. `launched` in `airbridge status`.
@@ -69,7 +69,7 @@ Needs Tornike: the phone on cellular, and a tap on the app icon.
 
 Status: done
 
-Verified: `./install.sh` ran. A new login shell finds `airbridge` in `~/.local/bin` and `airbridge doctor` reports the real state. The skill is in `~/.claude/skills`, `~/.codex/skills` and `~/.pi/agent/skills`, and Claude Code lists it. Open: an agent in another project uses it for a full loop.
+Verified: `./install.sh` ran. A new login shell finds `airbridge` in `~/.local/bin` and `airbridge doctor` reports the real state. The skill is in `~/.claude/skills`, `~/.codex/skills` and `~/.pi/agent/skills`, and Claude Code lists it. An agent followed the skill for the full loop on cellular: run, link, status, logs. Open: the same from a session that is driven from the phone.
 
 - `install.sh`: build, copy the binary to `~/.local/bin`, copy the drop-in, install the skill.
 - `skills/airbridge/SKILL.md` for Claude Code and Codex.
