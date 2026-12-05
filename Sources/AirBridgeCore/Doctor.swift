@@ -26,6 +26,13 @@ enum Doctor {
                 ? tailscale?.hostName ?? "running"
                 : "Tailscale is not running. Start Tailscale on this Mac and sign in."
         ))
+        if let host = tailscale?.hostName {
+            checks.append(Check(
+                name: "Log drop-in",
+                ok: true,
+                detail: #"AirBridgeLog.start(server: URL(string: "https://\#(host):\#(Tailscale.port)")!)"#
+            ))
+        }
         if let tailscale, tailscale.running {
             checks.append(Check(
                 name: "HTTPS certificates",

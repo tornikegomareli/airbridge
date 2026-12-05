@@ -4,7 +4,9 @@ Each issue is one working slice of `docs/spec.md`. The order is the build order.
 
 ## 1. Devices and doctor
 
-Status: open
+Status: done
+
+Verified: `airbridge devices` lists Doomile and the four other paired devices. `airbridge doctor` reported the real state: Tailscale and certificates on, no iOS device online in the tailnet, Doomile not reachable while asleep.
 
 - SwiftPM package with the `airbridge` executable, hand-written argument parsing, `--json`.
 - `airbridge devices` from `devicectl list devices` JSON, with the device choice rule.
@@ -14,7 +16,9 @@ Done when: `airbridge devices` lists Doomile as reachable, and `airbridge doctor
 
 ## 2. Direct run
 
-Status: open
+Status: code done, launch not verified
+
+Verified: on Doomile (iOS 27.2.1), `airbridge run` built, signed and installed `Example/Hello`. The launch stopped with the locked-device error, because the phone was locked. Open: one run with the phone unlocked.
 
 - Find the project and the scheme. Build. Find the `.app` and its bundle ID.
 - Install and launch with `devicectl`. Confirm the process on the device.
@@ -24,7 +28,9 @@ Done when: `airbridge run` in `Example/Hello` ends with `launched` and the app i
 
 ## 3. Logs on Direct
 
-Status: open
+Status: code done, not verified on the device
+
+Verified: needs the unlocked launch of issue 2.
 
 - Launch with `--console` in the background. Write the output to `~/.airbridge/logs/<bundle ID>.log`.
 - `airbridge logs` with `--lines` and `--follow`.
@@ -33,7 +39,9 @@ Done when: `airbridge logs` shows a `print` line and a `Logger` line from the ex
 
 ## 4. OTA publish
 
-Status: open
+Status: code done, tap not verified
+
+Verified: from the Mac, through `tailscale serve` and the tailnet address: the install page, the manifest and the IPA load with a valid certificate, `status` moves to `downloaded` after the IPA fetch, and paths outside the three files return 404. The first HTTPS request failed while Tailscale fetched the certificate, so `run` now waits for the name to answer. Open: the tap on Doomile, which decides if a development build installs over OTA.
 
 - Profile check, IPA, manifest, install page, build folder, cleanup of old builds.
 - `airbridge server` and its start on demand. `tailscale serve` setup.
@@ -46,7 +54,9 @@ Needs Tornike: Tailscale on for Doomile, and the taps.
 
 ## 5. Logs on OTA
 
-Status: open
+Status: code done, not verified on the device
+
+Verified: a test runs the drop-in and the server in one process: a `print` line, a `Logger` line, an error-level entry and the launch event arrive, and system framework entries are left out. The drop-in compiles in `Example/Hello` with Swift 6 and MainActor default isolation. Open: the same on Doomile after an OTA install.
 
 - `AirBridgeLog.swift`: launch event, stdout and stderr capture, `OSLogStore` polling, batching.
 - `POST /log` in the server. `launched` in `airbridge status`.
@@ -57,7 +67,9 @@ Needs Tornike: the phone on cellular, and a tap on the app icon.
 
 ## 6. Install and skill
 
-Status: open
+Status: written, not installed
+
+Verified: `install.sh`, `skills/airbridge/SKILL.md` and `README.md` exist. The install runs after the device checks of issues 2 to 5 pass.
 
 - `install.sh`: build, copy the binary to `~/.local/bin`, copy the drop-in, install the skill.
 - `skills/airbridge/SKILL.md` for Claude Code and Codex.

@@ -1,0 +1,38 @@
+---
+name: airbridge
+description: Puts the current iOS build on the user's physical iPhone and reads its logs with the `airbridge` CLI, also when the phone is away from the Mac or on cellular. Use when the user asks to run, install or try the app on their iPhone, or asks for logs from the phone.
+---
+
+# airbridge
+
+`airbridge` builds the Xcode project in the current folder and gets it onto the paired iPhone. It picks the transport itself. **Direct** installs and launches when the Mac can reach the phone. **OTA** returns a link that the user taps, and works on cellular. Every command takes `--json`.
+
+## The loop
+
+1. **Run.** In the project folder: `airbridge run --json`. When it lists several schemes, pass `--scheme`. Done when it prints a `status`.
+2. **Act on the status.**
+   - `launched`: the app runs on the phone. Go to step 4.
+   - `awaiting_user_install`: send the user the `url` as a plain link on its own line. Tell them to open it on the iPhone, tap Install, and then open the app from the Home Screen. Go to step 3.
+   - `failed`: do what `error` says. For a locked phone, ask the user to unlock it, then run again.
+3. **Wait for the phone.** Run `airbridge status --json` when the user says they tapped. `downloaded` means the phone has the build. `launched` means the app started. Say "running on your iPhone" only at `launched`.
+4. **Read the logs.** `airbridge logs --lines 100`. The file starts again at each `run`.
+
+## Logs after an OTA install
+
+On OTA the app must send its own logs. When `airbridge logs` reports no lines after `launched`, or `status` stays at `downloaded` although the user opened the app, the app lacks the drop-in:
+
+1. Copy `~/.airbridge/AirBridgeLog.swift` into the app target.
+2. Call it first thing at launch. `airbridge doctor` prints the exact line under "Log drop-in":
+
+   ```swift
+   #if DEBUG
+   AirBridgeLog.start(server: URL(string: "https://<mac>.<tailnet>.ts.net:47443")!)
+   #endif
+   ```
+3. Run again.
+
+`Logger` hides interpolated values as `<private>`. Mark the values you need with `privacy: .public`.
+
+## When something is missing
+
+`airbridge doctor` checks Xcode, Tailscale, the phone and both transports, and names the fix for each failed line. OTA needs Tailscale turned on on the phone.

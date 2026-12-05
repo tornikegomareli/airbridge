@@ -28,9 +28,9 @@ airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
 2. **Find the scheme.** Use the flag. Without a flag, use the only scheme. Fail with the list when there are several.
 3. **Find the device.** See "Device choice".
 4. **Build.** `xcodebuild build` with `-destination generic/platform=iOS`, `-configuration Debug` by default, and `-allowProvisioningUpdates`. The output goes to `~/.airbridge/build.log`. On failure, print the `error:` lines and the path of the log.
-5. **Pick the transport.** `auto` uses Direct when `devicectl device info lockState` succeeds within 8 seconds, and OTA otherwise.
-6. **Direct.** Install the `.app`. Launch it with `--terminate-existing` and `--console`, with the output appended to the log file. Report `launched` only when the app is in the device's process list.
-7. **OTA.** Check that the provisioning profile in the `.app` names the device and has not expired. Pack the IPA. Write the build folder. Make sure the server and `tailscale serve` are up. Report `awaiting_user_install` with the link.
+5. **Pick the transport.** `auto` uses Direct when `devicectl device info lockState` succeeds within 15 seconds, and OTA otherwise. The device list is not used for this, because its state lags behind a network change.
+6. **Direct.** Install the `.app`. Launch it with `--terminate-existing` and `--console`, with the output appended to the log file. Report `launched` only when the app is in the device's process list. A locked device fails with "Unlock it and run again"; the app is installed at that point.
+7. **OTA.** Check that the provisioning profile in the `.app` names the device and has not expired. Pack the IPA. Write the build folder. Make sure the server and `tailscale serve` are up. Wait until the HTTPS name answers, because Tailscale fetches the certificate on the first request and that request can fail. Report `awaiting_user_install` with the link.
 
 JSON result:
 
@@ -69,8 +69,9 @@ Lists the paired physical iPhones and iPads: name, UDID, OS version, and whether
 
 Checks, each with one line and a fix:
 
-- Xcode and `devicectl` are present.
+- Xcode and `devicectl` are present. `airbridge` reads the device list format of Xcode 27.
 - Tailscale runs, and the tailnet has HTTPS certificates.
+- The line to paste for the drop-in, with this Mac's tailnet name.
 - A device is paired, and its Developer Mode is on.
 - Whether Direct can reach the default device.
 - Whether an iOS device is online in the tailnet. OTA needs that.
@@ -122,8 +123,9 @@ AirBridgeLog.start(server: URL(string: "https://<mac>.<tailnet>.ts.net:47443")!)
 
 - The whole file is inside `#if DEBUG`.
 - It does nothing when the environment has `AIRBRIDGE_CONSOLE`, which Direct sets, because `devicectl` already captures the console.
-- It posts one launch event, then new lines every 2 seconds: stdout, stderr, and `OSLogStore` entries of the current process.
-- Limit: lines written just before a crash can be lost.
+- It posts one launch event, then new lines every second: stdout, stderr, and `OSLogStore` entries of the current process.
+- It sends only entries that the app's own binaries logged. The store also holds what system frameworks log in the process.
+- Limit: lines written in the last second before a crash can be lost.
 
 ## Errors
 
