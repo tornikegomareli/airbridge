@@ -6,7 +6,7 @@ public enum CLI {
 
           airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
                         [--device D] [--transport auto|direct|ota] [-- xcodebuild flags]
-          airbridge status
+          airbridge status [--bundle ID]
           airbridge logs [--bundle ID] [--lines N] [--follow]
           airbridge devices
           airbridge doctor [--device D]
@@ -57,8 +57,12 @@ public enum CLI {
 
     static func status(_ arguments: Arguments) throws {
         let store = Store.standard
-        guard let deployment = store.lastDeployment() else {
-            throw Failure("No run yet. Run 'airbridge run' first.")
+        let bundleId = arguments.options["bundle"]
+        if let bundleId, !Server.isBundleId(bundleId) {
+            throw Failure("'\(bundleId)' is not a bundle identifier.")
+        }
+        guard let deployment = store.lastDeployment(bundleId: bundleId) else {
+            throw Failure(bundleId.map { "No run yet for \($0)." } ?? "No run yet. Run 'airbridge run' first.")
         }
         let state = Store.status(of: deployment, events: store.recordedEvents())
         if arguments.flags.contains("json") {

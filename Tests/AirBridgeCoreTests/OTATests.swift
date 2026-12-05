@@ -145,6 +145,20 @@ struct StatusTests {
         #expect(Store.status(of: ota(), events: [oldLaunch]) == "awaiting_user_install")
     }
 
+    @Test func eachAppKeepsItsOwnLastRun() throws {
+        let store = Store(root: FileManager.default.temporaryDirectory.appending(path: "airbridge-test-\(UUID().uuidString)"))
+        try store.prepare()
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let first = Deployment(time: start, transport: "ota", device: "Doomile", bundleId: "app.one", status: "awaiting_user_install", url: "u1", token: "t1")
+        let second = Deployment(time: start + 1, transport: "direct", device: "Doomile", bundleId: "app.two", status: "launched")
+        try store.save(first)
+        try store.save(second)
+
+        #expect(store.lastDeployment() == second)
+        #expect(store.lastDeployment(bundleId: "app.one") == first)
+        #expect(store.lastDeployment(bundleId: "app.none") == nil)
+    }
+
     @Test func eventsSurviveTheFile() throws {
         let store = Store(root: FileManager.default.temporaryDirectory.appending(path: "airbridge-test-\(UUID().uuidString)"))
         try store.prepare()

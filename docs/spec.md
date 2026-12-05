@@ -50,7 +50,11 @@ JSON result:
 
 ### `airbridge status`
 
-Prints the state of the last `run`: `launched`, `awaiting_user_install`, `downloaded`, or `failed`.
+```
+airbridge status [--bundle ID]
+```
+
+Prints the state of the last `run`, or of the last `run` of one app: `launched`, `awaiting_user_install`, or `downloaded`.
 
 - `downloaded`: the server sent the whole IPA to a client.
 - `launched` for OTA: a log post with the launch event arrived from that bundle ID after the download.
@@ -108,6 +112,7 @@ A token is 16 lowercase letters and digits. Any other path gets 404. The server 
   logs/<bundle ID>.log
   events.jsonl        one line per published, downloaded, launched event
   last.json           the last run
+  runs/<bundle ID>.json  the last run of each app
   build.log
   server.log
   AirBridgeLog.swift  the drop-in, copied by install.sh

@@ -41,6 +41,7 @@ struct Store: Sendable {
     var logs: URL { root.appending(path: "logs") }
     var buildLog: URL { root.appending(path: "build.log") }
     var last: URL { root.appending(path: "last.json") }
+    var runs: URL { root.appending(path: "runs") }
     var events: URL { root.appending(path: "events.jsonl") }
     var serverLog: URL { root.appending(path: "server.log") }
 
@@ -49,17 +50,22 @@ struct Store: Sendable {
     }
 
     func prepare() throws {
-        for folder in [builds, logs] {
+        for folder in [builds, logs, runs] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
     }
 
+    /// Saves a run as the last one, and as the last one of its app.
     func save(_ deployment: Deployment) throws {
-        try Self.encoder.encode(deployment).write(to: last, options: .atomic)
+        let data = try Self.encoder.encode(deployment)
+        try data.write(to: last, options: .atomic)
+        try data.write(to: runs.appending(path: "\(deployment.bundleId).json"), options: .atomic)
     }
 
-    func lastDeployment() -> Deployment? {
-        guard let data = try? Data(contentsOf: last) else { return nil }
+    /// The last run of one app, or the last run of all when no app is named.
+    func lastDeployment(bundleId: String? = nil) -> Deployment? {
+        let file = bundleId.map { runs.appending(path: "\($0).json") } ?? last
+        guard let data = try? Data(contentsOf: file) else { return nil }
         return try? Self.decoder.decode(Deployment.self, from: data)
     }
 
