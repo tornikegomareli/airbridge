@@ -95,9 +95,10 @@ Skill: $agent/skills/airbridge"
   done
 }
 
-# Restarts a running server with the new binary, so published links keep working.
+# Restarts this install's running server with the new binary, so published links keep working.
+# A server of another install, such as a test in another folder, is left alone.
 restart_server() {
-  if pkill -f "airbridge server"; then
+  if pkill -f "$bin/airbridge server"; then
     sleep 1
     nohup "$bin/airbridge" server >> "$home/server.log" 2>&1 &
   fi
