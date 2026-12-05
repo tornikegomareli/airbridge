@@ -20,6 +20,8 @@ public enum CLI {
         do {
             let arguments = try Arguments(raw)
             switch arguments.command {
+            case "run": try run(arguments)
+            case "logs": try logs(arguments)
             case "devices": try devices(arguments)
             case "doctor": return doctor(arguments)
             case "help", "--help", "-h": print(usage)
@@ -35,6 +37,37 @@ public enum CLI {
             }
             return 1
         }
+    }
+
+    static func run(_ arguments: Arguments) throws {
+        let result = try Run.run(arguments, store: .standard)
+        if arguments.flags.contains("json") {
+            printJSON(result)
+        } else if let url = result.url {
+            print("Open this link on \(result.device) and tap Install:\n\(url)")
+        } else {
+            print("\(result.bundleId) runs on \(result.device).")
+        }
+    }
+
+    static func logs(_ arguments: Arguments) throws {
+        let store = Store.standard
+        guard let bundleId = arguments.options["bundle"] ?? store.lastDeployment()?.bundleId else {
+            throw Failure("No run yet. Run 'airbridge run' first, or pass --bundle.")
+        }
+        let file = store.logFile(bundleId: bundleId)
+        let lines = arguments.options["lines"].flatMap(Int.init) ?? 200
+
+        if arguments.flags.contains("follow") {
+            FileManager.default.createFile(atPath: file.path, contents: nil, attributes: nil)
+            let argv = ["tail", "-n", "\(lines)", "-F", file.path].map { strdup($0) } + [nil]
+            execv("/usr/bin/tail", argv)
+            throw Failure("tail did not start.")
+        }
+        guard let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty else {
+            throw Failure("No log lines yet for \(bundleId). The app has not started, or it has no AirBridgeLog drop-in.")
+        }
+        print(text.split(separator: "\n", omittingEmptySubsequences: false).suffix(lines + 1).joined(separator: "\n"), terminator: "")
     }
 
     static func devices(_ arguments: Arguments) throws {
