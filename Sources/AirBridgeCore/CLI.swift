@@ -10,6 +10,8 @@ public enum CLI {
           airbridge logs [--bundle ID] [--lines N] [--follow]
           airbridge devices
           airbridge doctor [--device D]
+          airbridge version
+          airbridge update
 
         Every command takes --json.
         """
@@ -29,6 +31,8 @@ public enum CLI {
                 try Server.run(store: store, port: Tailscale.port)
             case "devices": try devices(arguments)
             case "doctor": return doctor(arguments)
+            case "version", "--version": print(Release.version)
+            case "update": try Release.update()
             case "help", "--help", "-h": print(usage)
             default: throw Failure("Unknown command '\(arguments.command)'. Run 'airbridge help'.")
             }
