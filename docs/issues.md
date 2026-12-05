@@ -91,11 +91,25 @@ Open: Tornike confirms that Drooop opens with its data. A 250 MB build is publis
 
 ## 8. Product scope and packaging
 
-Status: written, not published
+Status: done
 
 - `docs/product.md`: scope, alternatives, limits, next steps.
 - `airbridge version` and `airbridge update`, `CHANGELOG.md`, `scripts/release.sh`, a test workflow.
 - `install.sh` builds the newest release from source. Verified in a scratch folder: fresh install, repeat, and `airbridge update`.
 - The example project takes the team and the server from the environment, so the tree holds no team ID and no tailnet name.
 
-Open: the GitHub repository, its owner, its visibility, the license, and the first release.
+Done: the repository is `tornikegomareli/airbridge`, private, with the MIT license. Releases 0.1.0 and 0.2.0 are published, and the test workflow passes on `main`. This Mac runs an install from the release, so `airbridge update` works.
+
+## 9. A session driven from the phone
+
+Status: done, except the Open button on the phone
+
+Verified: Tornike wrote from the phone over Remote Control, on 5G, with the Mac at home. Three loops of change, `airbridge run`, link, install and launch worked. Edit, build and publish took 14 to 17 seconds on the Mac. `status` reported `launched` each time.
+
+Found and fixed in this session:
+
+- Only the first log line arrived, because the user leaves the app to write to the agent and iOS then suspends it. The drop-in now sends the waiting lines when the user leaves the app, and the first message also carries what the app prints while it starts. After the fix, the `print` line and 11 taps arrived.
+- Each build was installed twice, because of a second tap on Install. The button now rests for 20 seconds.
+- The user had to leave Safari and look for the app. The install page now checks for the download and shows an Open button, for an app with a URL scheme.
+
+Open: the Open button and the resting Install button have not run on the phone yet.
