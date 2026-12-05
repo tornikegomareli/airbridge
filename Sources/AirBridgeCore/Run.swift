@@ -25,7 +25,8 @@ enum Run {
         let request = BuildRequest(
             container: container,
             scheme: try Xcode.scheme(arguments.options["scheme"], container: container),
-            configuration: arguments.options["configuration"] ?? "Debug"
+            configuration: arguments.options["configuration"] ?? "Debug",
+            extra: arguments.passthrough
         )
 
         let wanted = arguments.options["device"]

@@ -15,6 +15,8 @@ struct BuildRequest {
     var container: [String]
     var scheme: String
     var configuration: String
+    /// More `xcodebuild` flags from the caller, such as `-skipMacroValidation`.
+    var extra: [String] = []
 
     var arguments: [String] {
         container + [
@@ -22,7 +24,7 @@ struct BuildRequest {
             "-configuration", configuration,
             "-destination", "generic/platform=iOS",
             "-allowProvisioningUpdates",
-        ]
+        ] + extra
     }
 }
 

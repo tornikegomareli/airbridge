@@ -21,8 +21,10 @@ Every command takes `--json`. With it, the command prints one JSON object on std
 
 ```
 airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
-              [--device D] [--transport auto|direct|ota] [--json]
+              [--device D] [--transport auto|direct|ota] [--json] [-- xcodebuild flags]
 ```
+
+The words after `--` go to `xcodebuild` unchanged. A project with Swift macros needs `-- -skipMacroValidation` in an unattended build.
 
 1. **Find the project.** Use the flag. Without a flag, use the only `.xcworkspace` in the current folder, or else the only `.xcodeproj`. Fail when there are none or several.
 2. **Find the scheme.** Use the flag. Without a flag, use the only scheme. Fail with the list when there are several.

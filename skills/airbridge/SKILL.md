@@ -9,7 +9,7 @@ description: Puts the current iOS build on the user's physical iPhone and reads 
 
 ## The loop
 
-1. **Run.** In the project folder: `airbridge run --json`. When it lists several schemes, pass `--scheme`. Done when it prints a `status`.
+1. **Run.** In the project folder: `airbridge run --json`. When it lists several schemes, pass `--scheme`. Put the `xcodebuild` flags that the project's rules name after `--`, as in `airbridge run --scheme App --json -- -skipMacroValidation`. Done when it prints a `status`.
 2. **Act on the status.**
    - `launched`: the app runs on the phone. Go to step 4.
    - `awaiting_user_install`: send the user the `url` as a plain link on its own line. Tell them to open it on the iPhone, tap Install, and then open the app from the Home Screen. Go to step 3.

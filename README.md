@@ -18,7 +18,7 @@ airbridge status    # launched, awaiting_user_install or downloaded
 airbridge logs      # the app's output
 ```
 
-Every command takes `--json`.
+Every command takes `--json`. `run` gives the words after `--` to `xcodebuild`, for example `airbridge run --scheme App -- -skipMacroValidation`.
 
 ## How it works
 

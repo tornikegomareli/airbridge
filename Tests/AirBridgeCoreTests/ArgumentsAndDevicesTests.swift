@@ -11,6 +11,16 @@ struct ArgumentsTests {
         #expect(arguments.flags == ["json"])
     }
 
+    @Test func wordsAfterTheSeparatorGoToXcodebuild() throws {
+        let arguments = try Arguments(["run", "--scheme", "App", "--", "-skipMacroValidation", "--json"])
+        #expect(arguments.options == ["scheme": "App"])
+        #expect(arguments.flags.isEmpty)
+        #expect(arguments.passthrough == ["-skipMacroValidation", "--json"])
+
+        let request = BuildRequest(container: ["-project", "A.xcodeproj"], scheme: "App", configuration: "Debug", extra: arguments.passthrough)
+        #expect(request.arguments.suffix(2) == ["-skipMacroValidation", "--json"])
+    }
+
     @Test func noArgumentsMeansHelp() throws {
         #expect(try Arguments([]).command == "help")
     }

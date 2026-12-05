@@ -12,6 +12,8 @@ struct Arguments: Equatable {
     var command: String
     var options: [String: String] = [:]
     var flags: Set<String> = []
+    /// The words after `--`. `run` gives them to `xcodebuild` unchanged.
+    var passthrough: [String] = []
 
     static let flagNames: Set<String> = ["json", "follow"]
     static let optionNames: Set<String> = [
@@ -23,6 +25,10 @@ struct Arguments: Equatable {
         command = rest.popFirst() ?? "help"
 
         while let word = rest.popFirst() {
+            if word == "--" {
+                passthrough = Array(rest)
+                break
+            }
             guard word.hasPrefix("--") else {
                 throw Failure("Unexpected argument '\(word)'. Run 'airbridge help'.")
             }
