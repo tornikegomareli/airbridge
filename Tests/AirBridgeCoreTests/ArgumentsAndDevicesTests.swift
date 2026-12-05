@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+
+@testable import AirBridgeCore
+
+struct ArgumentsTests {
+    @Test func parsesCommandOptionsAndFlags() throws {
+        let arguments = try Arguments(["run", "--scheme", "Hello", "--json"])
+        #expect(arguments.command == "run")
+        #expect(arguments.options == ["scheme": "Hello"])
+        #expect(arguments.flags == ["json"])
+    }
+
+    @Test func noArgumentsMeansHelp() throws {
+        #expect(try Arguments([]).command == "help")
+    }
+
+    @Test(arguments: [["run", "--nope"], ["run", "--scheme"], ["run", "stray"]])
+    func rejectsBadInput(raw: [String]) {
+        #expect(throws: Failure.self) { try Arguments(raw) }
+    }
+}
+
+struct DevicesTests {
+    static func device(_ name: String, udid: String, state: String, last: Double) -> Device {
+        Device(name: name, udid: udid, osVersion: "27.2", developerMode: true, state: state, lastConnection: last)
+    }
+
+    let old = device("Doomile", udid: "A", state: "unavailable", last: 100)
+    let current = device("Doomile", udid: "B", state: "unavailable", last: 200)
+    let other = device("iPad", udid: "C", state: "connected", last: 50)
+
+    @Test func connectedDeviceWins() {
+        #expect(Devices.choose(from: [old, current, other], matching: nil) == other)
+    }
+
+    @Test func sameNamePicksLatestConnection() {
+        #expect(Devices.choose(from: [old, current, other], matching: "doomile") == current)
+    }
+
+    @Test func matchesUDID() {
+        #expect(Devices.choose(from: [old, current, other], matching: "A") == old)
+    }
+
+    @Test func unknownNameGivesNothing() {
+        #expect(Devices.choose(from: [old, current, other], matching: "Nobody") == nil)
+    }
+
+    @Test func parsesDeviceList() throws {
+        let json = """
+            {"result": {"devices": [
+              {"properties": {
+                "connection": {"pairingState": "paired", "state": "connected", "lastConnectionDate": 818148420},
+                "hardware": {"platform": "iOS", "reality": "physical", "udid": "00008160-AAAA"},
+                "software": {"osVersionNumber": {"stringValue": "27.2.1"}},
+                "state": {"name": "Doomile", "developerModeStatus": {"enabled": {"mode": 1}}}}},
+              {"properties": {
+                "connection": {"pairingState": "paired", "state": "disconnected"},
+                "hardware": {"platform": "watchOS", "reality": "physical", "udid": "WATCH"},
+                "state": {"name": "Watch", "developerModeStatus": {"disabled": {}}}}},
+              {"properties": {
+                "connection": {},
+                "hardware": {"platform": "iOS", "reality": "simulated", "udid": "SIM"},
+                "state": {"name": "Simulator"}}}
+            ]}}
+            """
+        let devices = try Devices.parse(Data(json.utf8))
+        #expect(devices == [
+            Device(name: "Doomile", udid: "00008160-AAAA", osVersion: "27.2.1", developerMode: true,
+                   state: "connected", lastConnection: 818_148_420),
+        ])
+    }
+}
+
+struct TailscaleTests {
+    @Test func parsesStatus() {
+        let json = """
+            {"BackendState": "Running", "CertDomains": ["mac.tail1.ts.net"],
+             "Self": {"DNSName": "mac.tail1.ts.net.", "OS": "macOS", "Online": true},
+             "Peer": {"k1": {"OS": "iOS", "Online": false}, "k2": {"OS": "iOS", "Online": true}}}
+            """
+        #expect(Tailscale.parse(Data(json.utf8)) == TailscaleStatus(
+            running: true, hostName: "mac.tail1.ts.net", hasCertificates: true, iOSPeerOnline: true))
+    }
+}
