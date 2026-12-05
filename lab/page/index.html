@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Arrival lab</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --accent: oklch(0.47 0.115 163);
+  --on-accent: oklch(0.99 0 0);
+  --paper: oklch(0.985 0.003 150);
+  --ink: oklch(0.2 0.02 165);
+  --muted: oklch(0.5 0.015 165);
+  --line: rgb(0 40 20 / 0.1);
+  --track: rgb(0 40 20 / 0.2);
+  --tile: oklch(0.94 0.006 160);
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: oklch(0.8 0.15 161);
+    --on-accent: oklch(0.2 0.04 165);
+    --paper: oklch(0.16 0.008 165);
+    --ink: oklch(0.95 0.005 160);
+    --muted: oklch(0.7 0.012 165);
+    --line: oklch(0.27 0.008 165);
+    --track: oklch(0.38 0.012 165);
+    --tile: oklch(0.23 0.008 165);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.4 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; padding: 0 24px calc(32px + env(safe-area-inset-bottom)); }
+h1, h2, p { margin: 0; }
+[hidden] { display: none !important; }
+.label, h2 { font: 600 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* The stage is the top of the install page, as the phone shows it. */
+.stage {
+  position: sticky; top: 0; z-index: 1; margin: 0 -24px; padding: calc(12px + env(safe-area-inset-top)) 24px 12px;
+  background: var(--paper); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+.route svg { display: block; width: 100%; height: auto; overflow: visible; }
+.route path, .route line, .route rect { stroke-linecap: round; stroke-linejoin: round; }
+.track { fill: none; stroke: var(--track); stroke-width: 1.5; stroke-dasharray: 3 6; }
+.crossed { fill: none; stroke: var(--accent); stroke-width: 4; visibility: hidden; }
+.crossed.moving { visibility: visible; }
+.from { fill: var(--accent); }
+.to { fill: var(--paper); stroke: var(--track); stroke-width: 1.5; transition: fill 0.2s ease-out, stroke 0.2s ease-out; }
+.to.arrived { fill: var(--accent); stroke: var(--accent); }
+.ring { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ring.pulse { animation: pulse 0.55s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes pulse { from { opacity: 0.6; scale: 1; } to { opacity: 0; scale: 2.4; } }
+
+/* The two devices at the ends of the route. */
+.device { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.device .lit { fill: var(--accent); stroke: none; }
+.device .dark { fill: var(--tile); stroke: none; transition: fill 0.2s ease-out; }
+#phone { transform-box: fill-box; transform-origin: center; }
+#phone.arrived .dark { fill: var(--accent); }
+#phone.bump { animation: bump 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes bump { 0% { scale: 1; } 35% { scale: var(--bump, 1.12); } 100% { scale: 1; } }
+
+#package { transform-box: fill-box; transform-origin: center; opacity: 0; scale: 0.9; transition: opacity 0.2s ease-out, scale 0.2s ease-out, translate 0.24s ease-in; }
+#package.out { opacity: 1; scale: 1; }
+#package.landed { opacity: 0; scale: 0.5; transition: opacity 0.24s ease-in, scale 0.24s ease-in, translate 0.24s ease-in; }
+#package.landed.into { translate: 0 14px; }
+#package .top { fill: color-mix(in oklch, var(--accent) 78%, white); }
+#package .left { fill: var(--accent); }
+#package .right { fill: color-mix(in oklch, var(--accent) 82%, black); }
+#package .tape { fill: none; stroke: var(--on-accent); stroke-width: 2.5; }
+
+.ends { display: flex; justify-content: space-between; margin-top: 8px; }
+.ends div { display: flex; flex-direction: column; gap: 3px; }
+.ends div:last-child { text-align: right; }
+.ends strong { font: 500 14px/1.3 var(--mono); }
+
+.app { display: flex; align-items: center; gap: 16px; }
+.icon { position: relative; flex: none; width: 64px; height: 64px; border-radius: 14.5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.icon img { display: block; width: 100%; height: 100%; }
+.icon.settle { animation: settle 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes settle { 0% { scale: var(--from, 0.92); } 60% { scale: var(--over, 1.03); } 100% { scale: 1; } }
+/* The dim layer and the round progress, as the Home Screen shows an app that installs. */
+.pie { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.2s ease-out; }
+.pie.on { opacity: 1; }
+.pie i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.9);
+  background: conic-gradient(rgb(255 255 255 / 0.9) calc(var(--share, 0) * 360deg), transparent 0); background-clip: content-box; padding: 2px; }
+.app h1 { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.app p { margin-top: 4px; font: 14px/1.3 var(--mono); color: var(--muted); }
+.button { height: 54px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 17px; line-height: 54px; font-weight: 650; text-align: center; }
+.button.resting { background: var(--tile); color: var(--muted); }
+.status { min-height: 1.45em; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.block { display: flex; flex-direction: column; gap: 10px; }
+.choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.choice button, .row button {
+  min-height: 44px; padding: 0 6px; border: 0; border-radius: 11px; background: var(--tile); color: var(--ink);
+  font: 600 14px/1.15 -apple-system, system-ui, sans-serif; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale 0.12s ease-out;
+}
+.choice button:active, .row button:active { scale: 0.97; }
+.choice button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+label { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; font-size: 14px; color: var(--muted); }
+label output { font: 13px var(--mono); font-variant-numeric: tabular-nums; }
+label input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.row .primary { background: var(--accent); color: var(--on-accent); }
+.note { font: 13px/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere; min-height: 1.45em; }
+.saved { display: flex; flex-wrap: wrap; gap: 6px; }
+.saved button { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: none; color: var(--ink); font: 12px var(--mono); }
+@media (prefers-reduced-motion: reduce) { #package, .to, .pie, .device .dark { transition: none; } .ring.pulse, #phone.bump, .icon.settle { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="stage" id="stage" aria-label="The top of the install page. Tap it for a new download.">
+    <div class="route">
+      <svg id="svg" aria-hidden="true">
+        <path class="track" id="track"/>
+        <path class="crossed" id="crossed"/>
+        <circle class="ring" id="ring" r="5"/>
+        <g id="ends"></g>
+        <g id="carrier"><g id="package"><g transform="translate(0 -28.5)">
+          <path class="top" d="M0 -12.9 L11.5 -6.7 L0 0 L-11.5 -6.7 Z"/>
+          <path class="left" d="M-11.5 -6.7 L0 0 L0 12.9 L-11.5 6.7 Z"/>
+          <path class="right" d="M11.5 -6.7 L11.5 6.7 L0 12.9 L0 0 Z"/>
+          <path class="tape" d="M-5.75 -9.8 L5.75 -3.35 L5.75 2.3"/>
+        </g></g></g>
+      </svg>
+      <div class="ends">
+        <div><span class="label">From</span><strong>MacBook Pro</strong></div>
+        <div><span class="label">To</span><strong>iPhone</strong></div>
+      </div>
+    </div>
+    <div class="app">
+      <div class="icon" id="icon"><img src="icon.png" alt=""><div class="pie" id="pie"><i></i></div></div>
+      <div><h1>Now Playing</h1><p>Version 1.0 (1) · Debug</p></div>
+    </div>
+    <div class="button" id="button">Install</div>
+    <p class="status" id="status">Tap here for a new download.</p>
+  </section>
+
+  <div id="panel" style="display: contents"></div>
+
+  <div class="row">
+    <button id="again">Replay</button>
+    <button id="save" class="primary">Save this one</button>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="saved" id="saved"></div>
+</main>
+
+<script>
+(() => {
+  // Every choice is in this object, with the seed. render() reads nothing else.
+  const defaults = {
+    seed: 7, seconds: 7,
+    ends: "devices", glyph: 1,
+    landing: "phone", bump: 1.12,
+    speed: "speed",
+    icon: "pie", settle: 0.92,
+  };
+  // The four mechanics: a title, the choices, and the sliders that belong to some choices.
+  const blocks = [
+    ["1. The ends of the route", "ends", [["dots", "Dots"], ["devices", "Mac and iPhone"]],
+      [["glyph", "Device size", 0.8, 1.4, 0.05, ["devices"]]]],
+    ["2. When the package lands", "landing", [["ring", "Ring"], ["phone", "Phone lights up"], ["both", "Both"]],
+      [["bump", "Phone bump", 1, 1.3, 0.01, ["phone", "both"]]]],
+    ["3. Speed in the status line", "speed", [["off", "Off"], ["speed", "Speed"], ["eta", "Speed and time left"]], []],
+    ["4. The app icon", "icon", [["off", "Still"], ["settle", "Settles"], ["pie", "Install pie"]],
+      [["settle", "Settle from", 0.8, 1, 0.01, ["settle", "pie"]]]],
+    ["The download", null, [], [["seconds", "Takes (s)", 2, 20, 1]]],
+  ];
+
+  let config = { ...defaults, ...JSON.parse(localStorage.getItem("arrival-lab") || "{}") };
+  const params = new URLSearchParams(location.search);
+  for (const [key, value] of params) if (key in config) config[key] = isNaN(value) ? value : Number(value);
+  const freeze = params.has("freeze") ? Number(params.get("freeze")) : null;
+
+  const $ = id => document.getElementById(id);
+  const svg = $("svg"), track = $("track"), crossed = $("crossed"), carrier = $("carrier"), parcel = $("package");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const megabytes = 26;
+
+  const mulberry32 = seed => () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  // The download, as the server reports it: one new number each second, in uneven steps.
+  const downloadSteps = c => {
+    const random = mulberry32(c.seed);
+    const count = Math.max(2, Math.round(c.seconds));
+    const weights = Array.from({ length: count }, () => 0.35 + random() * (random() < 0.2 ? 0.1 : 1.3));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let sum = 0;
+    return weights.map(w => (sum += w) / total);
+  };
+
+  const statusText = (c, share, perSecond) => {
+    let text = "Downloading, " + (share * megabytes).toFixed(1) + " of " + megabytes.toFixed(1) + " MB";
+    if (c.speed !== "off" && perSecond > 0) {
+      text += " · " + (perSecond * megabytes).toFixed(1) + " MB/s";
+      if (c.speed === "eta") text += " · " + Math.max(1, Math.round((1 - share) / perSecond)) + " s left";
+    }
+    return text;
+  };
+
+  let run = 0;
+  const render = c => {
+    const mine = ++run;
+    const devices = c.ends === "devices";
+    // With devices the route starts and ends above them. With dots it is the route of the page today.
+    const x0 = devices ? 22 : 8, x1 = devices ? 298 : 312, baseline = devices ? 80 : 86;
+    svg.setAttribute("viewBox", `0 -1 320 ${devices ? 84 + 34 * c.glyph : 99}`);
+    const d = `M${x0} ${baseline} Q160 ${baseline - 74} ${x1} ${baseline}`;
+    track.setAttribute("d", d);
+    crossed.setAttribute("d", d);
+    $("ring").setAttribute("cx", x1);
+    $("ring").setAttribute("cy", devices ? baseline + 6 + 13 * c.glyph : baseline);
+    $("ends").innerHTML = devices
+      ? `<g class="device" transform="translate(${x0} ${baseline + 6}) scale(${c.glyph})">
+           <rect x="-13" y="0" width="26" height="17" rx="3"/><rect class="lit" x="-10.5" y="2.5" width="21" height="12" rx="1.2"/>
+           <path d="M-18 21 H18" fill="none"/></g>
+         <g class="device" id="phone" transform="translate(${x1} ${baseline + 6}) scale(${c.glyph})">
+           <rect x="-8" y="0" width="16" height="27" rx="4.2"/><rect class="dark" x="-5.6" y="2.6" width="11.2" height="21.8" rx="2"/></g>`
+      : `<circle class="from" cx="${x0}" cy="${baseline}" r="5"/><circle class="to" id="to" cx="${x1}" cy="${baseline}" r="5"/>`;
+    $("ring").classList.remove("pulse");
+    parcel.classList.remove("landed", "out", "into");
+    $("icon").classList.remove("settle");
+    $("icon").style.setProperty("--from", c.settle);
+    $("pie").classList.remove("on");
+    $("button").textContent = "Install";
+    $("button").classList.remove("resting");
+
+    const span = track.getTotalLength();
+    crossed.style.strokeDasharray = span;
+    const steps = downloadSteps(c);
+    let shown = 0, landed = false, last = performance.now(), started = last;
+
+    const place = now => {
+      const point = track.getPointAtLength(shown * span);
+      const ahead = track.getPointAtLength(Math.min(span, shown * span + 1));
+      const slope = Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180 / Math.PI;
+      const bob = still ? 0 : Math.sin(now / 260) * 2;
+      crossed.classList.toggle("moving", shown > 0.002);
+      crossed.style.strokeDashoffset = span * (1 - shown);
+      carrier.setAttribute("transform", `translate(${point.x.toFixed(2)} ${(point.y + bob).toFixed(2)}) rotate(${slope.toFixed(2)})`);
+      $("pie").style.setProperty("--share", shown.toFixed(3));
+    };
+
+    const land = () => {
+      landed = true;
+      parcel.classList.add("landed");
+      if (devices) parcel.classList.add("into");
+      const target = devices ? $("phone") : $("to");
+      target.classList.add("arrived");
+      if (c.landing !== "phone" || !devices) $("ring").classList.add("pulse");
+      if (devices && c.landing !== "ring") { target.style.setProperty("--bump", c.bump); target.classList.add("bump"); }
+      $("pie").classList.remove("on");
+      if (c.icon !== "off") $("icon").classList.add("settle");
+      $("button").textContent = "Installing…";
+      $("status").textContent = "Downloaded. iOS is installing it on iPhone.";
+      setTimeout(() => { if (mine === run) { $("button").textContent = "Open Now Playing"; $("button").classList.remove("resting"); $("status").textContent = "If it does not open, wait a moment and tap again."; } }, 1800);
+    };
+
+    const frame = now => {
+      if (mine !== run) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const elapsed = (now - started) / 1000 - 0.8;
+      const step = Math.floor(elapsed);
+      const target = elapsed < 0 ? 0 : step >= steps.length ? 1 : steps[Math.max(0, step)];
+      if (elapsed >= 0 && !parcel.classList.contains("out")) {
+        parcel.classList.add("out");
+        $("button").textContent = "Downloading…";
+        $("button").classList.add("resting");
+        if (c.icon === "pie") $("pie").classList.add("on");
+      }
+      shown += (target - shown) * (still ? 1 : 1 - Math.exp(-dt / 0.65));
+      if (target === 1 && 1 - shown < 0.004) shown = 1;
+      place(now);
+      if (elapsed < 0) $("status").textContent = "Confirm the install, and stay on this page.";
+      else if (shown < 1) {
+        const before = step > 0 ? steps[step - 1] : 0;
+        $("status").textContent = statusText(c, target, step < steps.length ? target - before : 0);
+      }
+      if (shown >= 1) return land();
+      requestAnimationFrame(frame);
+    };
+
+    if (freeze !== null) {
+      // One still picture at a given share of the download, for checks.
+      shown = freeze;
+      for (const element of [parcel, $("pie"), $("icon")]) element.style.transition = "none";
+      place(0);
+      if (freeze >= 1) {
+        (devices ? $("phone") : $("to")).classList.add("arrived");
+        parcel.classList.add("landed");
+        $("button").textContent = "Open Now Playing";
+        $("status").textContent = "If it does not open, wait a moment and tap again.";
+      } else {
+        parcel.classList.add("out");
+        $("button").textContent = "Downloading…";
+        $("button").classList.add("resting");
+        if (c.icon === "pie") $("pie").classList.add("on");
+        $("status").textContent = statusText(c, freeze, 0.14);
+      }
+      return;
+    }
+    place(0);
+    requestAnimationFrame(frame);
+  };
+
+  // The panel: one block for each mechanic.
+  const panel = $("panel");
+  const draw = () => {
+    localStorage.setItem("arrival-lab", JSON.stringify(config));
+    for (const button of panel.querySelectorAll("[data-key]")) button.setAttribute("aria-pressed", String(config[button.dataset.key]) === button.dataset.value);
+    for (const row of panel.querySelectorAll("label[data-for]")) row.hidden = !row.dataset.values.split(",").includes(config[row.dataset.for]);
+    render(config);
+  };
+  for (const [title, key, choices, sliders] of blocks) {
+    const block = document.createElement("section");
+    block.className = "block";
+    block.innerHTML = `<h2>${title}</h2>` + (choices.length
+      ? `<div class="choice">${choices.map(([value, text]) => `<button data-key="${key}" data-value="${value}">${text}</button>`).join("")}</div>` : "");
+    for (const [name, text, min, max, step, values] of sliders) {
+      const row = document.createElement("label");
+      if (values) { row.dataset.for = key; row.dataset.values = values.join(","); }
+      row.innerHTML = `<span>${text}</span><output>${config[name]}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${config[name]}">`;
+      const input = row.querySelector("input"), output = row.querySelector("output");
+      input.addEventListener("input", () => { config[name] = Number(input.value); output.textContent = input.value; draw(); });
+      block.append(row);
+    }
+    panel.append(block);
+  }
+  panel.addEventListener("click", event => {
+    const button = event.target.closest("[data-key]");
+    if (button) { config[button.dataset.key] = button.dataset.value; draw(); }
+  });
+  $("stage").addEventListener("click", () => { config.seed = Math.floor(Math.random() * 100000); $("note").textContent = "seed " + config.seed; draw(); });
+  $("again").addEventListener("click", draw);
+
+  const listSaved = async () => {
+    const list = await fetch("saved").then(r => r.json()).catch(() => []);
+    $("saved").replaceChildren(...list.map(item => {
+      const button = document.createElement("button");
+      button.textContent = item.name.slice(9, 15).replace(/(..)(..)(..)/, "$1:$2:$3");
+      button.addEventListener("click", () => {
+        localStorage.setItem("arrival-lab", JSON.stringify({ ...defaults, ...item.config }));
+        location.href = location.pathname;
+      });
+      return button;
+    }));
+  };
+  $("save").addEventListener("click", async () => {
+    const text = JSON.stringify(config, null, 2);
+    navigator.clipboard?.writeText(text).catch(() => {});
+    const reply = await fetch("save", { method: "POST", headers: { "Content-Type": "application/json" }, body: text }).then(r => r.json()).catch(() => null);
+    $("note").textContent = reply?.path ? "Saved to " + reply.path : "Copied. The Mac did not answer, so no file was written.";
+    listSaved();
+  });
+
+  $("note").textContent = "seed " + config.seed;
+  listSaved();
+  draw();
+})();
+</script>
+</body>
+</html>
