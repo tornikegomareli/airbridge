@@ -6,23 +6,24 @@ The brand comes from the name: a bridge through the air, from the Mac to the pho
 
 An arc between two points. The left point is the Mac and the right point is the phone. The file is `docs/brand/mark.svg`.
 
-The mark is also the progress bar of the install page. The arc starts as a dashed line and fills with orange as the build crosses. Use the arc for a real connection or real progress, and for nothing else.
+The mark is also the progress bar of the install page. The arc starts as a dashed line and fills with the accent as the build crosses. Use the arc for a real connection or real progress, and for nothing else.
 
 ## Color
 
-One color: International Orange. It is the color of flight test equipment and of the Golden Gate Bridge, so it stands for both words of the name.
+One color: emerald, the green of a signal that says "cleared". A control tower shows a steady green light to an aircraft that may land. Here it marks the build that may cross.
 
 | Token | Light | Dark |
 |---|---|---|
-| Orange | `oklch(0.68 0.21 40)` | `oklch(0.72 0.18 42)` |
-| Text on orange | `oklch(0.2 0.03 40)` | the same |
-| Paper | `oklch(0.985 0.004 70)` | `oklch(0.17 0.005 70)` |
-| Ink | `oklch(0.22 0.01 70)` | `oklch(0.95 0.004 70)` |
-| Muted | `oklch(0.5 0.012 70)` | `oklch(0.68 0.01 70)` |
+| Accent | `oklch(0.47 0.115 163)` | `oklch(0.8 0.15 161)` |
+| Text on accent | `oklch(0.99 0 0)` | `oklch(0.2 0.04 165)` |
+| Paper | `oklch(0.985 0.003 150)` | `oklch(0.16 0.008 165)` |
+| Ink | `oklch(0.2 0.02 165)` | `oklch(0.95 0.005 160)` |
+| Muted | `oklch(0.5 0.015 165)` | `oklch(0.7 0.012 165)` |
 
-- Orange marks the one thing to do on a screen, and the path already crossed.
-- Text on orange is dark, as on safety equipment. White on this orange is too weak to read.
-- The neutral colors are slightly warm, so they agree with the orange.
+- The accent marks the one thing to do on a screen, and the path already crossed.
+- In light mode the accent is deep, with white text. In dark mode it is bright, with dark text.
+- The neutral colors lean slightly to green, so they agree with the accent.
+- No orange. It reads as the color of another product.
 
 ## Type
 

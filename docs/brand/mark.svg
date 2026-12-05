@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 16" width="280" height="160" role="img" aria-label="airbridge">
-  <path d="M3 13 Q14 -4 25 13" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="3" cy="13" r="2.6" fill="#FF5A1F"/>
-  <circle cx="25" cy="13" r="2.6" fill="#FF5A1F"/>
+  <path d="M3 13 Q14 -4 25 13" fill="none" stroke="#0B7A54" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="3" cy="13" r="2.6" fill="#0B7A54"/>
+  <circle cx="25" cy="13" r="2.6" fill="#0B7A54"/>
 </svg>
