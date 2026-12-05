@@ -88,10 +88,25 @@ struct TailscaleTests {
             {"BackendState": "Running", "CertDomains": ["mac.tail1.ts.net"],
              "Self": {"DNSName": "mac.tail1.ts.net.", "OS": "macOS", "Online": true,
                       "TailscaleIPs": ["fd7a::1", "100.1.2.3"]},
-             "Peer": {"k1": {"OS": "iOS", "Online": false}, "k2": {"OS": "iOS", "Online": true}}}
+             "Peer": {"k1": {"OS": "iOS", "Online": false, "TailscaleIPs": ["100.9.9.9"]},
+                      "k2": {"OS": "iOS", "Online": true, "TailscaleIPs": ["100.7.7.7", "fd7a::7"]},
+                      "k3": {"OS": "linux", "Online": true, "TailscaleIPs": ["100.5.5.5"]}}}
             """
         #expect(Tailscale.parse(Data(json.utf8)) == TailscaleStatus(
             running: true, hostName: "mac.tail1.ts.net", address: "100.1.2.3", hasCertificates: true,
-            iOSPeerOnline: true))
+            iOSPeers: ["100.7.7.7"]))
+    }
+
+    @Test(arguments: [
+        ("pong from iphone (100.7.7.7) via DERP(waw) in 316ms", TailnetPath.relay("waw")),
+        ("pong from iphone (100.7.7.7) via DERP(waw) in 40ms\npong from iphone (100.7.7.7) via 10.2.3.4:41641 in 12ms", .direct),
+        ("pong from iphone (100.7.7.7) via [2001:db8::1]:41641 in 9ms", .direct),
+    ])
+    func readsThePathFromPing(output: String, expected: TailnetPath) {
+        #expect(Tailscale.parsePath(output) == expected)
+    }
+
+    @Test func noAnswerGivesNoPath() {
+        #expect(Tailscale.parsePath("ping \"100.7.7.7\" timed out\nno reply") == nil)
     }
 }

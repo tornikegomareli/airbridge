@@ -11,7 +11,7 @@ struct Profile: Equatable {
 /// Over-the-air install: the phone downloads the build from this Mac after a tap.
 enum OTA {
     /// Packs the app, writes its build folder, and returns the link of the install page.
-    static func publish(_ app: BuiltApp, for device: Device, store: Store) throws -> (token: String, url: String) {
+    static func publish(_ app: BuiltApp, for device: Device, store: Store) throws -> (token: String, url: String, note: String) {
         guard let tailscale = Tailscale.status(), tailscale.running, let host = tailscale.hostName else {
             throw Failure("Tailscale is not running. Start Tailscale on this Mac. OTA needs it.")
         }
@@ -42,7 +42,22 @@ enum OTA {
             throw Failure("'tailscale serve' failed. \(Xcode.lastLines(serve.stderr + serve.stdout, 3))")
         }
         try waitForHTTPS(host: host, address: tailscale.address)
-        return (token, "\(base)/")
+
+        let size = (try? FileManager.default.attributesOfItem(atPath: folder.appending(path: "app.ipa").path))?[.size] as? Int ?? 0
+        let path = tailscale.iOSPeers.count == 1 ? Tailscale.path(to: tailscale.iOSPeers[0]) : nil
+        return (token, "\(base)/", note(size: size, phoneOnline: tailscale.iOSPeerOnline, path: path))
+    }
+
+    /// What the person should know before the tap: the size, and a slow or missing connection.
+    static func note(size: Int, phoneOnline: Bool, path: TailnetPath?) -> String {
+        let megabytes = max(1, Int((Double(size) / 1_000_000).rounded()))
+        guard phoneOnline else {
+            return "The download is \(megabytes) MB. No iOS device is online in the tailnet: turn Tailscale on on the phone before you open the link."
+        }
+        guard case .relay = path else { return "The download is \(megabytes) MB." }
+        let seconds = Double(size) / Tailscale.relaySpeed
+        let time = seconds < 90 ? "about \(max(1, Int((seconds / 10).rounded())) * 10) seconds" : "about \(Int((seconds / 60).rounded())) minutes"
+        return "The download is \(megabytes) MB. The phone is reached through a Tailscale relay, which is slow: expect \(time)."
     }
 
     /// Waits until the HTTPS name answers. Tailscale fetches the certificate on the first

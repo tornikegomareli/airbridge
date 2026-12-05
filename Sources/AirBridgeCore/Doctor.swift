@@ -48,6 +48,16 @@ enum Doctor {
                     ? "an iOS device is online"
                     : "No iOS device is online in the tailnet. Turn Tailscale on on the phone. OTA needs it."
             ))
+            // A relay is no fault of the setup, so the line stays ok.
+            if tailscale.iOSPeers.count == 1, let path = Tailscale.path(to: tailscale.iOSPeers[0]) {
+                checks.append(Check(
+                    name: "Path to the phone",
+                    ok: true,
+                    detail: path == .direct
+                        ? "direct"
+                        : "through a Tailscale relay. OTA downloads are slow, about 0.4 MB per second. A direct path needs an open UDP port at the Mac's router or at the phone's network."
+                ))
+            }
         }
 
         guard let devices = try? Devices.list(), let device = Devices.choose(from: devices, matching: wanted) else {

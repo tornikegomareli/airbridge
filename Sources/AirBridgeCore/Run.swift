@@ -8,6 +8,8 @@ struct RunResult: Encodable, Equatable {
     var device: String
     var bundleId: String
     var url: String?
+    /// For OTA: the size of the download, and a warning when the connection is slow or missing.
+    var note: String?
 }
 
 enum Run {
@@ -67,7 +69,7 @@ enum Run {
             token = published.token
             result = RunResult(
                 status: "awaiting_user_install", transport: "ota", device: device.name, bundleId: app.bundleId,
-                url: published.url)
+                url: published.url, note: published.note)
         }
 
         try store.save(Deployment(

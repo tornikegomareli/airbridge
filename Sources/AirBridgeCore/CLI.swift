@@ -50,6 +50,7 @@ public enum CLI {
             printJSON(result)
         } else if let url = result.url {
             print("Open this link on \(result.device) and tap Install:\n\(url)")
+            if let note = result.note { print(note) }
         } else {
             print("\(result.bundleId) runs on \(result.device).")
         }

@@ -42,11 +42,12 @@ JSON result:
   "transport": "direct",
   "device": "Doomile",
   "bundleId": "com.example.app",
-  "url": null
+  "url": null,
+  "note": null
 }
 ```
 
-`status` is `launched` or `awaiting_user_install`. `url` is the install page for OTA.
+`status` is `launched` or `awaiting_user_install`. `url` is the install page for OTA. `note` is a sentence for the person who taps: the download size, a warning when no iOS device is online in the tailnet, and a time estimate when the phone is reached through a Tailscale relay.
 
 ### `airbridge status`
 
@@ -81,6 +82,7 @@ Checks, each with one line and a fix:
 - A device is paired, and its Developer Mode is on.
 - Whether Direct can reach the default device.
 - Whether an iOS device is online in the tailnet. OTA needs that.
+- The path to that device: direct, or through a Tailscale relay. A relay carried about 0.4 MB per second when measured.
 
 ### `airbridge server`
 

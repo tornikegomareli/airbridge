@@ -80,6 +80,15 @@ struct OTATests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: builds.path) == ["other"])
     }
 
+    @Test func noteGivesSizeAndWarnsAboutASlowOrMissingPhone() {
+        #expect(OTA.note(size: 26_003_613, phoneOnline: true, path: .direct) == "The download is 26 MB.")
+        #expect(OTA.note(size: 26_003_613, phoneOnline: true, path: nil) == "The download is 26 MB.")
+        #expect(OTA.note(size: 26_003_613, phoneOnline: true, path: .relay("waw"))
+            == "The download is 26 MB. The phone is reached through a Tailscale relay, which is slow: expect about 70 seconds.")
+        #expect(OTA.note(size: 250_000_000, phoneOnline: true, path: .relay("waw")).hasSuffix("expect about 11 minutes."))
+        #expect(OTA.note(size: 91_000, phoneOnline: false, path: nil).contains("turn Tailscale on on the phone"))
+    }
+
     @Test func manifestNamesTheIPAAndTheApp() throws {
         let data = try OTA.manifest(for: app, ipaURL: "https://mac.ts.net:47443/t/app.ipa")
         let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
