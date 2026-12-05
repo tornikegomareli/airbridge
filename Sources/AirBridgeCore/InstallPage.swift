@@ -110,9 +110,20 @@ struct InstallPage {
             .route svg { display: block; width: 100%; height: auto; overflow: visible; }
             .route path { fill: none; stroke-linecap: round; }
             .route .track { stroke: var(--track); stroke-width: 1.5; stroke-dasharray: 3 6; }
-            .route .crossed { stroke: var(--accent); stroke-width: 3; visibility: hidden; transition: stroke-dashoffset 0.9s linear; }
+            .route .crossed { stroke: var(--accent); stroke-width: 4; visibility: hidden; }
             .route .crossed.moving { visibility: visible; }
             .route circle { stroke-width: 1.5; }
+            .route .ring { fill: none; stroke: var(--accent); opacity: 0; transform-box: fill-box; transform-origin: center; }
+            .route .ring.pulse { animation: pulse 0.55s cubic-bezier(0.32, 0.72, 0, 1); }
+            @keyframes pulse { from { opacity: 0.6; scale: 1; } to { opacity: 0; scale: 2.4; } }
+            /* The package. The script moves the outer group; this inner one fades and shrinks. */
+            #package { transform-box: fill-box; transform-origin: center; opacity: 0; scale: 0.9; transition: opacity 0.2s ease-out, scale 0.2s ease-out; }
+            #package.out { opacity: 1; scale: 1; }
+            #package.landed { opacity: 0; scale: 0.5; transition: opacity 0.24s ease-in, scale 0.24s ease-in; }
+            #package .top { fill: color-mix(in oklch, var(--accent) 78%, white); }
+            #package .left { fill: var(--accent); }
+            #package .right { fill: color-mix(in oklch, var(--accent) 82%, black); }
+            #package .tape { stroke: var(--on-accent); stroke-width: 2.5; stroke-linejoin: round; }
             .route .from { fill: var(--accent); stroke: var(--accent); }
             .route .to { fill: var(--paper); stroke: var(--track); transition: fill 0.2s ease-out, stroke 0.2s ease-out; }
             .route .to.arrived { fill: var(--accent); stroke: var(--accent); }
@@ -155,7 +166,8 @@ struct InstallPage {
             footer { font: 12px/1.3 var(--mono); color: var(--muted); }
 
             @media (prefers-reduced-motion: reduce) {
-              .button, .route .crossed, .route .to { transition: none; }
+              .button, .route .to, #package, #package.landed { transition: none; }
+              .route .ring.pulse { animation: none; }
             }
             </style>
             </head>
@@ -170,11 +182,18 @@ struct InstallPage {
               </header>
 
               <section class="route" aria-label="From \#(OTA.escapeHTML(macName)) to \#(OTA.escapeHTML(deviceName))">
-                <svg viewBox="0 0 320 50" aria-hidden="true">
-                  <path class="track" d="M8 42 Q160 -26 312 42"/>
-                  <path class="crossed" id="crossed" d="M8 42 Q160 -26 312 42"/>
-                  <circle class="from" cx="8" cy="42" r="5"/>
-                  <circle class="to" id="to" cx="312" cy="42" r="5"/>
+                <svg viewBox="0 -1 320 99" aria-hidden="true">
+                  <path class="track" id="track" d="M8 86 Q160 12 312 86"/>
+                  <path class="crossed" id="crossed" d="M8 86 Q160 12 312 86"/>
+                  <circle class="ring" id="ring" cx="312" cy="86" r="5"/>
+                  <circle class="from" cx="8" cy="86" r="5"/>
+                  <circle class="to" id="to" cx="312" cy="86" r="5"/>
+                  <g id="carrier"><g id="package"><g transform="translate(0 -28.5)">
+                    <path class="top" d="M0 -12.9 L11.5 -6.7 L0 0 L-11.5 -6.7 Z"/>
+                    <path class="left" d="M-11.5 -6.7 L0 0 L0 12.9 L-11.5 6.7 Z"/>
+                    <path class="right" d="M11.5 -6.7 L11.5 6.7 L0 12.9 L0 0 Z"/>
+                    <path class="tape" d="M-5.75 -9.8 L5.75 -3.35 L5.75 2.3"/>
+                  </g></g></g>
                 </svg>
                 <div class="ends">
                   <div><span class="label">From</span><strong>\#(OTA.escapeHTML(macName))</strong></div>
@@ -211,14 +230,59 @@ struct InstallPage {
               const crossed = document.getElementById("crossed");
               const megabytes = bytes => (bytes / 1e6).toFixed(1) + " MB";
 
-              // The arc is the progress bar: the orange line grows from the Mac to the phone.
-              const span = crossed.getTotalLength();
+              // The arc is the progress bar, and a package flies along it. The numbers of the flight
+              // (height above the line, bob, smoothing) were chosen in lab/route and are in its chosen.json.
+              const track = document.getElementById("track");
+              const carrier = document.getElementById("carrier");
+              const parcel = document.getElementById("package");
+              const span = track.getTotalLength();
+              const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
               crossed.style.strokeDasharray = span;
               crossed.style.strokeDashoffset = span;
-              const cross = part => {
-                crossed.classList.add("moving");
-                crossed.style.strokeDashoffset = span * (1 - part);
+              // reported: the share that the server has sent. shown: where the package is.
+              let reported = 0, shown = 0, flying = false, last = 0;
+
+              const place = now => {
+                const point = track.getPointAtLength(shown * span);
+                const ahead = track.getPointAtLength(Math.min(span, shown * span + 1));
+                const slope = Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180 / Math.PI;
+                const bob = still ? 0 : Math.sin(now / 260) * 2;
+                crossed.classList.toggle("moving", shown > 0.002);
+                crossed.style.strokeDashoffset = span * (1 - shown);
+                carrier.setAttribute("transform",
+                  "translate(" + point.x.toFixed(2) + " " + (point.y + bob).toFixed(2) + ") rotate(" + slope.toFixed(2) + ")");
               };
+
+              // The time before which iOS is surely still installing. Open comes after it.
+              let openAfter = 0;
+              const land = () => {
+                parcel.classList.add("landed");
+                document.getElementById("to").classList.add("arrived");
+                document.getElementById("ring").classList.add("pulse");
+                // One thing at a time: the package lands first, and then the button changes.
+                setTimeout(() => ready(), Math.max(0, openAfter - Date.now()));
+              };
+
+              const fly = now => {
+                const seconds = Math.min(0.05, (now - last) / 1000);
+                last = now;
+                // The server reports once a second, in uneven steps. The package follows smoothly.
+                shown += (reported - shown) * (still ? 1 : 1 - Math.exp(-seconds / 0.65));
+                if (reported === 1 && 1 - shown < 0.004) shown = 1;
+                place(now);
+                if (shown >= 1) return land();
+                requestAnimationFrame(fly);
+              };
+
+              const send = share => {
+                reported = Math.max(reported, share);
+                if (flying) return;
+                flying = true;
+                parcel.classList.add("out");
+                last = performance.now();
+                requestAnimationFrame(fly);
+              };
+              place(0);
 
               // When the build was made, in words that stay true while the page is open.
               const built = document.getElementById("built");
@@ -251,14 +315,22 @@ struct InstallPage {
               };
 
               const arrived = wait => {
-                phase = "done";
                 clearInterval(asking);
-                cross(1);
-                document.getElementById("to").classList.add("arrived");
+                const again = phase === "idle";
+                phase = "done";
                 action.classList.add("resting");
                 action.textContent = "Installing…";
                 status.textContent = "Downloaded. iOS is installing it on " + build.device + ".";
-                setTimeout(ready, wait);
+                if (again) {
+                  // The page was opened again after the download: show the end, with no flight.
+                  shown = 1;
+                  place(0);
+                  document.getElementById("to").classList.add("arrived");
+                  ready();
+                } else {
+                  openAfter = Date.now() + wait;
+                  send(1);
+                }
               };
 
               const ask = async () => {
@@ -276,11 +348,11 @@ struct InstallPage {
                 if (reply.state === "downloading" && phase !== "done") {
                   phase = "downloading";
                   action.textContent = "Downloading…";
-                  cross(reply.sent / reply.size);
+                  send(reply.sent / reply.size);
                   status.textContent = "Downloading, " + megabytes(reply.sent) + " of " + megabytes(reply.size);
                 } else if (reply.state === "downloaded" && phase !== "done") {
                   // A page that is opened again after the download goes straight to Open.
-                  arrived(phase === "idle" ? 0 : 4000);
+                  arrived(4000);
                 }
               };
 

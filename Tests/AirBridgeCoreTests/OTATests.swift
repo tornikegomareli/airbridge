@@ -127,6 +127,14 @@ struct OTATests {
         #expect(page.contains(#"href="itms-services://?action=download-manifest&amp;url=https://mac.ts.net:47443/t/manifest.plist""#))
     }
 
+    @Test func installPageCarriesThePackageAndItsFlight() {
+        let page = page()
+        #expect(page.contains(#"<g id="carrier"><g id="package">"#))
+        #expect(page.contains("const send = share =>"))
+        // The page honors a reader who asked for less motion.
+        #expect(page.contains("prefers-reduced-motion"))
+    }
+
     @Test func installPageLeavesOutWhatItDoesNotKnow() {
         let page = page()
         #expect(!page.contains("<dt>Source</dt>"))
