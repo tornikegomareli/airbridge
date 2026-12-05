@@ -13,7 +13,27 @@ struct LogPost: Decodable {
 /// It binds loopback only. `tailscale serve` is the only way in from other machines. It uses
 /// blocking sockets and one thread per connection, because a download on cellular can take
 /// minutes and there are only a few connections.
+/// How many bytes of each build the running download has sent. The connection threads share it.
+final class DownloadProgress: @unchecked Sendable {
+    private let lock = NSLock()
+    private var sent: [String: Int] = [:]
+
+    func set(_ bytes: Int?, for token: String) {
+        lock.lock()
+        sent[token] = bytes
+        lock.unlock()
+    }
+
+    func bytes(for token: String) -> Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        return sent[token]
+    }
+}
+
 enum Server {
+    static let progress = DownloadProgress()
+
     static func run(store: Store, port: Int) throws -> Never {
         signal(SIGPIPE, SIG_IGN)
         setvbuf(stdout, nil, _IOLBF, 0)
@@ -78,15 +98,27 @@ enum Server {
             while let chunk = try? handle.read(upToCount: 256 * 1024), !chunk.isEmpty {
                 guard sendAll(client, chunk) else { break }
                 sent += chunk.count
+                if name == "app.ipa" { progress.set(sent, for: token) }
             }
             log(200, sent)
-            if name == "app.ipa", sent == size {
-                store.record(Event(kind: .downloaded, time: Date(), token: token))
+            if name == "app.ipa" {
+                if sent == size {
+                    store.record(Event(kind: .downloaded, time: Date(), token: token))
+                }
+                // After the event, so the page never sees "waiting" between the two.
+                progress.set(nil, for: token)
             }
 
         case .state(let token):
+            let ipa = store.builds.appending(path: token).appending(path: "app.ipa")
+            guard let size = (try? FileManager.default.attributesOfItem(atPath: ipa.path))?[.size] as? Int else {
+                // The page reads this as "a newer build replaced this one".
+                respond(client, status: 404, type: "text/plain", body: Data("not found".utf8))
+                return
+            }
             let downloaded = store.recordedEvents().contains { $0.kind == .downloaded && $0.token == token }
-            respond(client, status: 200, type: "text/plain", body: Data((downloaded ? "downloaded" : "waiting").utf8))
+            respond(client, status: 200, type: "application/json", body: Data(
+                stateJSON(downloaded: downloaded, sent: progress.bytes(for: token), size: size).utf8))
 
         case .log:
             guard let post = try? JSONDecoder().decode(LogPost.self, from: body), isBundleId(post.bundle) else {
@@ -106,6 +138,13 @@ enum Server {
         case .notFound:
             log(404, respond(client, status: 404, type: "text/plain", body: Data("not found".utf8)))
         }
+    }
+
+    /// The answer to the install page: where the download is.
+    static func stateJSON(downloaded: Bool, sent: Int?, size: Int) -> String {
+        if downloaded { return #"{"state":"downloaded","sent":\#(size),"size":\#(size)}"# }
+        guard let sent else { return #"{"state":"waiting","sent":0,"size":\#(size)}"# }
+        return #"{"state":"downloading","sent":\#(sent),"size":\#(size)}"#
     }
 
     /// A bundle ID becomes a file name, so only its legal characters pass.

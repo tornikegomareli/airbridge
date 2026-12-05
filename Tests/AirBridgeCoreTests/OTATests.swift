@@ -22,6 +22,7 @@ struct HTTPTests {
         ("GET", "/\(token)", .file(token: token, name: "index.html")),
         ("GET", "/\(token)/manifest.plist", .file(token: token, name: "manifest.plist")),
         ("HEAD", "/\(token)/app.ipa", .file(token: token, name: "app.ipa")),
+        ("GET", "/\(token)/icon.png", .file(token: token, name: "icon.png")),
         ("POST", "/log", .log),
         ("GET", "/\(token)/state", .state(token: token)),
         ("HEAD", "/\(token)/state", .notFound),
@@ -102,20 +103,69 @@ struct OTATests {
         ])
     }
 
-    @Test func installPageEscapesAndLinks() {
-        let page = OTA.installPage(for: app, manifestURL: "https://mac.ts.net:47443/t/manifest.plist", statePath: "/t/state", built: now)
-        #expect(page.contains("Hello &lt;App&gt;"))
-        #expect(page.contains(#"href="itms-services://?action=download-manifest&amp;url=https://mac.ts.net:47443/t/manifest.plist""#))
-        #expect(page.contains(#"fetch("/t/state?""#))
-        // No URL scheme, so no Open button.
-        #expect(!page.contains(#"id="open""#))
+    func page(scheme: String? = nil, icon: String? = nil, source: String? = nil, note: String? = nil) -> String {
+        var shown = app
+        shown.urlScheme = scheme
+        shown.build = "7"
+        return InstallPage(
+            app: shown, manifestURL: "https://mac.ts.net:47443/t/manifest.plist", statePath: "/t/state", iconPath: icon,
+            built: now, size: 26_003_613, configuration: "Debug", macName: "Ada's Mac", deviceName: "Doomile",
+            source: source, signing: "Development profile, valid until 3 Nov 2027", note: note
+        ).html()
     }
 
-    @Test func installPageOpensTheAppByItsScheme() {
-        var withScheme = app
-        withScheme.urlScheme = "hello-app"
-        let page = OTA.installPage(for: withScheme, manifestURL: "https://mac/t/manifest.plist", statePath: "/t/state", built: now)
-        #expect(page.contains(#"<a id="open" class="button" href="hello-app://" hidden>Open Hello &lt;App&gt;</a>"#))
+    @Test func installPageShowsTheBuildFacts() {
+        let page = page(source: "main · 1a2b3c4 · uncommitted changes")
+        #expect(page.contains("<h1>Hello &lt;App&gt;</h1>"))
+        #expect(page.contains("Version 1.2 (7) · Debug"))
+        #expect(page.contains("<dt>Size</dt><dd>26.0 MB</dd>"))
+        #expect(page.contains("<dt>Source</dt><dd>main · 1a2b3c4 · uncommitted changes</dd>"))
+        #expect(page.contains("<dt>Signed</dt><dd>Development profile, valid until 3 Nov 2027</dd>"))
+        #expect(page.contains("<dt>Bundle</dt><dd>dev.airbridge.hello</dd>"))
+        #expect(page.contains("<strong>Ada&#39;s Mac</strong>") || page.contains("<strong>Ada's Mac</strong>"))
+        #expect(page.contains("<strong>Doomile</strong>"))
+        #expect(page.contains(#"href="itms-services://?action=download-manifest&amp;url=https://mac.ts.net:47443/t/manifest.plist""#))
+    }
+
+    @Test func installPageLeavesOutWhatItDoesNotKnow() {
+        let page = page()
+        #expect(!page.contains("<dt>Source</dt>"))
+        #expect(!page.contains("What changed"))
+        // No icon file: the first letter of the name stands in.
+        #expect(page.contains(#"<div class="icon monogram" aria-hidden="true">H</div>"#))
+        // No URL scheme: the script gets no address to open.
+        #expect(page.contains(#""open":null"#))
+    }
+
+    @Test func installPageShowsIconNoteAndOpenAddress() {
+        let page = page(scheme: "hello-app", icon: "/t/icon.png", note: "Add a <heart> button")
+        #expect(page.contains(#"<img class="icon" src="/t/icon.png""#))
+        #expect(page.contains("<h2>What changed</h2><p>Add a &lt;heart&gt; button</p>"))
+        #expect(page.contains(#""open":"hello-app:\/\/""#))
+    }
+
+    @Test func aValueCannotLeaveTheScript() {
+        var hostile = app
+        hostile.name = #"</script><script>alert(1)</script>"#
+        let page = InstallPage(
+            app: hostile, manifestURL: "https://mac/t/manifest.plist", statePath: "/t/state", iconPath: nil, built: now,
+            size: 1, configuration: "Debug", macName: "Mac", deviceName: "Phone", source: nil, signing: nil, note: nil
+        ).html()
+        #expect(!page.contains("<script>alert(1)</script>"))
+    }
+
+    @Test func stateTellsThePageWhereTheDownloadIs() {
+        #expect(Server.stateJSON(downloaded: false, sent: nil, size: 100) == #"{"state":"waiting","sent":0,"size":100}"#)
+        #expect(Server.stateJSON(downloaded: false, sent: 40, size: 100) == #"{"state":"downloading","sent":40,"size":100}"#)
+        #expect(Server.stateJSON(downloaded: true, sent: nil, size: 100) == #"{"state":"downloaded","sent":100,"size":100}"#)
+    }
+
+    @Test func signingIsSaidInWords() {
+        let expiry = Date(timeIntervalSince1970: 1_000_000)
+        let day = expiry.formatted(date: .abbreviated, time: .omitted)
+        #expect(Profile(devices: ["A"], allDevices: false, expiration: expiry, development: true).summary == "Development profile, valid until \(day)")
+        #expect(Profile(devices: ["A"], allDevices: false, expiration: expiry).summary == "Ad Hoc profile, valid until \(day)")
+        #expect(Profile(devices: [], allDevices: true, expiration: expiry).summary == "Enterprise profile, valid until \(day)")
     }
 
     @Test func tokensPassTheRouteCheck() {

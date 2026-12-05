@@ -6,19 +6,37 @@ struct Profile: Equatable {
     /// True for an Enterprise profile, which covers every device.
     var allDevices: Bool
     var expiration: Date
+    /// True for a profile that allows the debugger, which is a development profile.
+    var development = false
+
+    /// How the build is signed, in words for the install page.
+    var summary: String {
+        let kind = allDevices ? "Enterprise" : development ? "Development" : "Ad Hoc"
+        return "\(kind) profile, valid until \(expiration.formatted(date: .abbreviated, time: .omitted))"
+    }
+}
+
+/// What `run` knows about a build besides the app itself.
+struct BuildContext {
+    var configuration: String
+    /// The folder of the project, for the branch and the commit.
+    var folder: URL
+    /// One line from the caller about what changed.
+    var note: String?
 }
 
 /// Over-the-air install: the phone downloads the build from this Mac after a tap.
 enum OTA {
     /// Packs the app, writes its build folder, and returns the link of the install page.
-    static func publish(_ app: BuiltApp, for device: Device, store: Store) throws -> (token: String, url: String, note: String) {
+    static func publish(_ app: BuiltApp, for device: Device, context: BuildContext, store: Store) throws -> (token: String, url: String, note: String) {
         guard let tailscale = Tailscale.status(), tailscale.running, let host = tailscale.hostName else {
             throw Failure("Tailscale is not running. Start Tailscale on this Mac. OTA needs it.")
         }
         guard tailscale.hasCertificates else {
             throw Failure("The tailnet has no HTTPS certificates. Turn them on in the Tailscale admin console, on the DNS page.")
         }
-        try check(try profile(of: app), for: device, now: Date())
+        let profile = try profile(of: app)
+        try check(profile, for: device, now: Date())
 
         // One live build per app: a link to an older build must fail, not install old code.
         removeBuilds(of: app.bundleId, in: store.builds)
@@ -31,8 +49,22 @@ enum OTA {
 
         try makeIPA(from: app, in: folder)
         try manifest(for: app, ipaURL: "\(base)/app.ipa").write(to: folder.appending(path: "manifest.plist"))
-        try Data(installPage(for: app, manifestURL: "\(base)/manifest.plist", statePath: "/\(token)/state", built: Date()).utf8)
-            .write(to: folder.appending(path: "index.html"))
+        let size = (try? FileManager.default.attributesOfItem(atPath: folder.appending(path: "app.ipa").path))?[.size] as? Int ?? 0
+        let page = InstallPage(
+            app: app,
+            manifestURL: "\(base)/manifest.plist",
+            statePath: "/\(token)/state",
+            iconPath: copyIcon(of: app, to: folder) ? "/\(token)/icon.png" : nil,
+            built: Date(),
+            size: size,
+            configuration: context.configuration,
+            macName: Host.current().localizedName ?? "your Mac",
+            deviceName: device.name,
+            source: source(of: context.folder),
+            signing: profile.summary,
+            note: context.note
+        )
+        try Data(page.html().utf8).write(to: folder.appending(path: "index.html"))
 
         try Server.ensureRunning(store: store, port: Tailscale.port)
         let serve = Shell.run("tailscale", [
@@ -43,7 +75,6 @@ enum OTA {
         }
         try waitForHTTPS(host: host, address: tailscale.address)
 
-        let size = (try? FileManager.default.attributesOfItem(atPath: folder.appending(path: "app.ipa").path))?[.size] as? Int ?? 0
         let path = tailscale.iOSPeers.count == 1 ? Tailscale.path(to: tailscale.iOSPeers[0]) : nil
         return (token, "\(base)/", note(size: size, phoneOnline: tailscale.iOSPeerOnline, path: path))
     }
@@ -92,7 +123,8 @@ enum OTA {
         return Profile(
             devices: plist["ProvisionedDevices"] as? [String] ?? [],
             allDevices: plist["ProvisionsAllDevices"] as? Bool ?? false,
-            expiration: expiration
+            expiration: expiration,
+            development: (plist["Entitlements"] as? [String: Any])?["get-task-allow"] as? Bool ?? false
         )
     }
 
@@ -138,70 +170,29 @@ enum OTA {
         return try PropertyListSerialization.data(fromPropertyList: manifest, format: .xml, options: 0)
     }
 
-    /// The page that the user opens on the phone.
+    /// Copies the app's icon into the build folder as `icon.png`. Returns false when the app has none.
     ///
-    /// After the tap on Install it asks the server every 2 seconds if the phone has the build.
-    /// Then it shows an Open button, when the app has a URL scheme. iOS gives no way to start
-    /// an app after an install without a tap, so this is the shortest way into the app.
-    static func installPage(for app: BuiltApp, manifestURL: String, statePath: String, built: Date) -> String {
-        let name = escapeHTML(app.name)
-        let time = built.formatted(date: .abbreviated, time: .shortened)
-        let open = app.urlScheme.map { "<a id=\"open\" class=\"button\" href=\"\($0)://\" hidden>Open \(name)</a>" } ?? ""
-        return """
-            <!doctype html>
-            <html lang="en">
-            <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Install \(name)</title>
-            <style>
-            :root { color-scheme: light dark; }
-            body { font: 17px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 48px 24px; text-align: center; }
-            h1 { font-size: 28px; margin: 0 0 4px; }
-            p { margin: 0 0 32px; opacity: 0.6; }
-            .button { display: block; max-width: 320px; margin: 0 auto 32px; padding: 14px; border-radius: 14px;
-                background: #0a84ff; color: white; font-weight: 600; text-decoration: none; }
-            .button.busy { opacity: 0.4; pointer-events: none; }
-            [hidden] { display: none !important; }
-            </style>
-            </head>
-            <body>
-            <h1>\(name)</h1>
-            <p>Version \(escapeHTML(app.version)), built \(escapeHTML(time))</p>
-            <a id="install" class="button" href="itms-services://?action=download-manifest&amp;url=\(escapeHTML(manifestURL))">Install</a>
-            <p id="step">Tap Install and confirm.</p>
-            \(open)
-            <script>
-            const install = document.getElementById("install");
-            const step = document.getElementById("step");
-            const open = document.getElementById("open");
-            let asking;
-            install.addEventListener("click", () => {
-              // A second tap would install again and close the app, so the button rests for 20 seconds.
-              setTimeout(() => install.classList.add("busy"), 50);
-              setTimeout(() => install.classList.remove("busy"), 20000);
-              step.textContent = "Confirm the install, and stay on this page.";
-              clearInterval(asking);
-              asking = setInterval(async () => {
-                const state = await fetch("\(statePath)?" + Date.now()).then(r => r.text()).catch(() => "");
-                if (state !== "downloaded") return;
-                clearInterval(asking);
-                install.hidden = true;
-                step.textContent = "Downloaded. iOS is installing it now.";
-                setTimeout(() => {
-                  if (open) {
-                    open.hidden = false;
-                    step.textContent = "If it does not open, wait a moment and tap again.";
-                  } else {
-                    step.textContent = "Installed. Open \(name) from the Home Screen.";
-                  }
-                }, 4000);
-              }, 2000);
-            });
-            </script>
-            </body>
-            </html>
-            """
+    /// Xcode writes the icon next to the executable in a form that only iOS reads, so `pngcrush`
+    /// turns it back into a normal PNG.
+    static func copyIcon(of app: BuiltApp, to folder: URL) -> Bool {
+        guard let icon = Xcode.iconFile(of: app) else { return false }
+        let target = folder.appending(path: "icon.png")
+        let reverted = Shell.run("xcrun", ["pngcrush", "-q", "-revert-iphone-optimizations", icon.path, target.path])
+        if reverted.succeeded, FileManager.default.fileExists(atPath: target.path) { return true }
+        return (try? FileManager.default.copyItem(at: icon, to: target)) != nil
+    }
+
+    /// The branch and the commit of the project, such as `main · 1a2b3c4 · uncommitted changes`.
+    static func source(of folder: URL) -> String? {
+        func git(_ arguments: String...) -> String? {
+            let result = Shell.run("git", ["-C", folder.path] + arguments)
+            return result.succeeded ? result.stdout.trimmingCharacters(in: .whitespacesAndNewlines) : nil
+        }
+        guard let branch = git("rev-parse", "--abbrev-ref", "HEAD"), let commit = git("rev-parse", "--short", "HEAD") else {
+            return nil
+        }
+        let changed = git("status", "--porcelain")?.isEmpty == false
+        return "\(branch) · \(commit)" + (changed ? " · uncommitted changes" : "")
     }
 
     static func escapeHTML(_ text: String) -> String {

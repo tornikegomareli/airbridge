@@ -17,7 +17,7 @@ struct Arguments: Equatable {
 
     static let flagNames: Set<String> = ["json", "follow"]
     static let optionNames: Set<String> = [
-        "scheme", "project", "workspace", "configuration", "device", "transport", "bundle", "lines",
+        "scheme", "project", "workspace", "configuration", "device", "transport", "bundle", "lines", "note",
     ]
 
     init(_ raw: [String]) throws {

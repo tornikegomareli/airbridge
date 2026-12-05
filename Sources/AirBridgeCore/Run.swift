@@ -65,7 +65,9 @@ enum Run {
                 status: "launched", transport: "direct", device: device.name, bundleId: app.bundleId, url: nil)
         } else {
             progress("Publishing for \(device.name)")
-            let published = try OTA.publish(app, for: device, store: store)
+            let context = BuildContext(
+                configuration: request.configuration, folder: URL(fileURLWithPath: folder), note: arguments.options["note"])
+            let published = try OTA.publish(app, for: device, context: context, store: store)
             token = published.token
             result = RunResult(
                 status: "awaiting_user_install", transport: "ota", device: device.name, bundleId: app.bundleId,

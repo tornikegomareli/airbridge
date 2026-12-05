@@ -14,7 +14,7 @@ struct HTTPHead: Equatable {
 /// What the server does with a request.
 enum Route: Equatable {
     case health
-    /// One of the three files of a build folder.
+    /// One of the files of a build folder.
     case file(token: String, name: String)
     /// Whether the phone has downloaded this build. The install page asks for it.
     case state(token: String)
@@ -54,7 +54,7 @@ enum HTTP {
         guard let token = parts.first, isToken(token) else { return .notFound }
         switch parts.count {
         case 1: return .file(token: token, name: "index.html")
-        case 2 where ["manifest.plist", "app.ipa"].contains(parts[1]): return .file(token: token, name: parts[1])
+        case 2 where ["manifest.plist", "app.ipa", "icon.png"].contains(parts[1]): return .file(token: token, name: parts[1])
         case 2 where parts[1] == "state" && method == "GET": return .state(token: token)
         default: return .notFound
         }
@@ -69,6 +69,7 @@ enum HTTP {
         switch name {
         case "index.html": "text/html; charset=utf-8"
         case "manifest.plist": "text/xml"
+        case "icon.png": "image/png"
         default: "application/octet-stream"
         }
     }

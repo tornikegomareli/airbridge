@@ -9,6 +9,8 @@ struct BuiltApp: Equatable {
     var executable: String
     /// The app's first URL scheme. The install page uses it for its Open button.
     var urlScheme: String? = nil
+    /// The build number, `CFBundleVersion`.
+    var build = ""
 }
 
 /// What to build: the project or workspace, the scheme and the configuration.
@@ -128,8 +130,29 @@ enum Xcode {
             name: info["CFBundleDisplayName"] as? String ?? info["CFBundleName"] as? String ?? executable,
             version: info["CFBundleShortVersionString"] as? String ?? "1.0",
             executable: executable,
-            urlScheme: urlScheme(in: info)
+            urlScheme: urlScheme(in: info),
+            build: info["CFBundleVersion"] as? String ?? ""
         )
+    }
+
+    /// The largest icon file that Xcode wrote into the app, such as `AppIcon60x60@2x.png`.
+    static func iconFile(of app: BuiltApp) -> URL? {
+        guard let data = try? Data(contentsOf: app.path.appending(path: "Info.plist")),
+              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return nil }
+        let names = ["CFBundleIcons", "CFBundleIcons~ipad"].flatMap { key -> [String] in
+            let primary = (info[key] as? [String: Any])?["CFBundlePrimaryIcon"] as? [String: Any]
+            return primary?["CFBundleIconFiles"] as? [String] ?? []
+        }
+        let files = (try? FileManager.default.contentsOfDirectory(at: app.path, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files
+            .filter { file in file.pathExtension == "png" && names.contains { file.lastPathComponent.hasPrefix($0) } }
+            .max { first, second in
+                // A larger file is a larger picture, which is close enough to pick the best one.
+                let firstSize = (try? first.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                let secondSize = (try? second.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                return firstSize < secondSize
+            }
     }
 
     /// The first URL scheme of `CFBundleURLTypes`, when it has only the characters a scheme may have.

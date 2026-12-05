@@ -5,7 +5,8 @@ public enum CLI {
         airbridge puts the current build on your iPhone and reads its logs.
 
           airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
-                        [--device D] [--transport auto|direct|ota] [-- xcodebuild flags]
+                        [--device D] [--transport auto|direct|ota] [--note "what changed"]
+                        [-- xcodebuild flags]
           airbridge status [--bundle ID]
           airbridge logs [--bundle ID] [--lines N] [--follow]
           airbridge devices
