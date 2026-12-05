@@ -1,3 +1,8 @@
+# Generate the project with your own values:
+#
+#   DEVELOPMENT_TEAM=<your team ID> AIRBRIDGE_SERVER=https://<mac>.<tailnet>.ts.net:47443 xcodegen
+#
+# 'airbridge doctor' prints the server address.
 name: Hello
 options:
   deploymentTarget:
@@ -9,13 +14,16 @@ targets:
     sources:
       - Sources
       - path: ../../Sources/AirBridgeLog/AirBridgeLog.swift
+    info:
+      path: Info.plist
+      properties:
+        AirBridgeServer: ${AIRBRIDGE_SERVER}
+        UILaunchScreen: {}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.airbridge.hello
-        DEVELOPMENT_TEAM: ABCDE12345
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
         CODE_SIGN_STYLE: Automatic
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         SWIFT_VERSION: "6.0"
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_APPROACHABLE_CONCURRENCY: YES

@@ -7,10 +7,13 @@ private let logger = Logger(subsystem: "dev.airbridge.hello", category: "app")
 struct HelloApp: App {
     init() {
         #if DEBUG
-        // Replace the host with your Mac's tailnet name. 'airbridge doctor' prints it.
-        AirBridgeLog.start(server: URL(string: "https://mac.example.ts.net:47443")!)
+        // The address of the airbridge server, from the AIRBRIDGE_SERVER value in project.yml.
+        if let address = Bundle.main.object(forInfoDictionaryKey: "AirBridgeServer") as? String,
+           let server = URL(string: address) {
+            AirBridgeLog.start(server: server)
+        }
         #endif
-        print("hello from print, cellular build")
+        print("hello from print")
         logger.notice("hello from Logger")
     }
 
@@ -28,7 +31,7 @@ struct ContentView: View {
         VStack(spacing: 16) {
             Text("AirBridge Hello")
                 .font(.title)
-            Text("Delivered over cellular")
+            Text("Installed by airbridge")
                 .foregroundStyle(.secondary)
             Text("Taps: \(taps)")
             Button("Tap") {
