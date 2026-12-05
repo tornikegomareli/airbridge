@@ -29,8 +29,10 @@ struct InstallPage {
         let version = OTA.escapeHTML(app.build.isEmpty ? app.version : "\(app.version) (\(app.build))")
         let megabytes = String(format: "%.1f MB", Double(size) / 1_000_000)
 
-        let icon = iconPath.map { #"<img class="icon" src="\#(OTA.escapeHTML($0))" alt="" width="64" height="64">"# }
-            ?? #"<div class="icon monogram" aria-hidden="true">\#(OTA.escapeHTML(String(app.name.prefix(1)).uppercased()))</div>"#
+        // The pie lies over the icon while the build downloads, as on the Home Screen.
+        let pie = #"<div class="pie" id="pie"><i></i></div>"#
+        let icon = iconPath.map { #"<div class="icon" id="icon"><img src="\#(OTA.escapeHTML($0))" alt="" width="64" height="64">\#(pie)</div>"# }
+            ?? #"<div class="icon monogram" id="icon" aria-hidden="true">\#(OTA.escapeHTML(String(app.name.prefix(1)).uppercased()))\#(pie)</div>"#
 
         var facts = [("Built", #"<span id="built"></span>"#), ("Size", megabytes)]
         if let source { facts.append(("Source", OTA.escapeHTML(source))) }
@@ -133,7 +135,17 @@ struct InstallPage {
             .ends strong { font: 500 14px/1.3 var(--mono); overflow-wrap: anywhere; }
 
             .app { display: flex; align-items: center; gap: 16px; }
-            .icon { flex: none; width: 64px; height: 64px; border-radius: 14.5px; box-shadow: 0 0 0 1px var(--line); }
+            .icon { position: relative; flex: none; width: 64px; height: 64px; border-radius: 14.5px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+            .icon img { display: block; width: 100%; height: 100%; }
+            .icon.settle { animation: settle 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+            @keyframes settle { 0% { scale: 0.92; } 60% { scale: 1.03; } 100% { scale: 1; } }
+            /* The dim layer and the round progress of an app that installs. */
+            .pie { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.2s ease-out; }
+            .pie.on { opacity: 1; }
+            .pie i {
+              width: 30px; height: 30px; padding: 2px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.9);
+              background: conic-gradient(rgb(255 255 255 / 0.9) calc(var(--share, 0) * 360deg), transparent 0); background-clip: content-box;
+            }
             .monogram {
               display: grid; place-items: center; background: var(--tile); box-shadow: none;
               font-size: 28px; font-weight: 600; color: var(--muted);
@@ -166,8 +178,8 @@ struct InstallPage {
             footer { font: 12px/1.3 var(--mono); color: var(--muted); }
 
             @media (prefers-reduced-motion: reduce) {
-              .button, .route .to, #package, #package.landed { transition: none; }
-              .route .ring.pulse { animation: none; }
+              .button, .route .to, #package, #package.landed, .pie { transition: none; }
+              .route .ring.pulse, .icon.settle { animation: none; }
             }
             </style>
             </head>
@@ -235,6 +247,7 @@ struct InstallPage {
               const track = document.getElementById("track");
               const carrier = document.getElementById("carrier");
               const parcel = document.getElementById("package");
+              const pie = document.getElementById("pie");
               const span = track.getTotalLength();
               const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
               crossed.style.strokeDasharray = span;
@@ -251,6 +264,7 @@ struct InstallPage {
                 crossed.style.strokeDashoffset = span * (1 - shown);
                 carrier.setAttribute("transform",
                   "translate(" + point.x.toFixed(2) + " " + (point.y + bob).toFixed(2) + ") rotate(" + slope.toFixed(2) + ")");
+                pie.style.setProperty("--share", shown.toFixed(3));
               };
 
               // The time before which iOS is surely still installing. Open comes after it.
@@ -259,12 +273,14 @@ struct InstallPage {
                 parcel.classList.add("landed");
                 document.getElementById("to").classList.add("arrived");
                 document.getElementById("ring").classList.add("pulse");
+                pie.classList.remove("on");
+                document.getElementById("icon").classList.add("settle");
                 // One thing at a time: the package lands first, and then the button changes.
                 setTimeout(() => ready(), Math.max(0, openAfter - Date.now()));
               };
 
               const fly = now => {
-                const seconds = Math.min(0.05, (now - last) / 1000);
+                const seconds = Math.max(0, Math.min(0.05, (now - last) / 1000));
                 last = now;
                 // The server reports once a second, in uneven steps. The package follows smoothly.
                 shown += (reported - shown) * (still ? 1 : 1 - Math.exp(-seconds / 0.65));
@@ -279,6 +295,7 @@ struct InstallPage {
                 if (flying) return;
                 flying = true;
                 parcel.classList.add("out");
+                pie.classList.add("on");
                 last = performance.now();
                 requestAnimationFrame(fly);
               };
@@ -301,6 +318,18 @@ struct InstallPage {
               // idle, asked, downloading, done
               let phase = "idle";
               let asking;
+
+              // The speed of the download, from the last two answers of the server.
+              let before = null, speed = 0;
+              const measure = sent => {
+                const now = Date.now();
+                if (before && now > before.time && sent > before.sent) {
+                  const latest = (sent - before.sent) / ((now - before.time) / 1000);
+                  speed = speed ? (speed + latest) / 2 : latest;
+                }
+                if (!before || sent > before.sent) before = { time: now, sent };
+                return speed ? " · " + megabytes(speed) + "/s" : "";
+              };
 
               const ready = () => {
                 if (build.open) {
@@ -349,7 +378,7 @@ struct InstallPage {
                   phase = "downloading";
                   action.textContent = "Downloading…";
                   send(reply.sent / reply.size);
-                  status.textContent = "Downloading, " + megabytes(reply.sent) + " of " + megabytes(reply.size);
+                  status.textContent = "Downloading, " + megabytes(reply.sent) + " of " + megabytes(reply.size) + measure(reply.sent);
                 } else if (reply.state === "downloaded" && phase !== "done") {
                   // A page that is opened again after the download goes straight to Open.
                   arrived(4000);

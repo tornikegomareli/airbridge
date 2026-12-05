@@ -131,6 +131,9 @@ struct OTATests {
         let page = page()
         #expect(page.contains(#"<g id="carrier"><g id="package">"#))
         #expect(page.contains("const send = share =>"))
+        // The status line says the speed, and the icon carries the install pie.
+        #expect(page.contains("const measure = sent =>"))
+        #expect(page.contains(#"<div class="pie" id="pie"><i></i></div>"#))
         // The page honors a reader who asked for less motion.
         #expect(page.contains("prefers-reduced-motion"))
     }
@@ -140,14 +143,14 @@ struct OTATests {
         #expect(!page.contains("<dt>Source</dt>"))
         #expect(!page.contains("What changed"))
         // No icon file: the first letter of the name stands in.
-        #expect(page.contains(#"<div class="icon monogram" aria-hidden="true">H</div>"#))
+        #expect(page.contains(#"<div class="icon monogram" id="icon" aria-hidden="true">H<div class="pie" id="pie">"#))
         // No URL scheme: the script gets no address to open.
         #expect(page.contains(#""open":null"#))
     }
 
     @Test func installPageShowsIconNoteAndOpenAddress() {
         let page = page(scheme: "hello-app", icon: "/t/icon.png", note: "Add a <heart> button")
-        #expect(page.contains(#"<img class="icon" src="/t/icon.png""#))
+        #expect(page.contains(#"<div class="icon" id="icon"><img src="/t/icon.png""#))
         #expect(page.contains("<h2>What changed</h2><p>Add a &lt;heart&gt; button</p>"))
         #expect(page.contains(#""open":"hello-app:\/\/""#))
     }
