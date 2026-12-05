@@ -67,9 +67,9 @@ Needs Tornike: the phone on cellular, and a tap on the app icon.
 
 ## 6. Install and skill
 
-Status: written, not installed
+Status: done
 
-Verified: `install.sh`, `skills/airbridge/SKILL.md` and `README.md` exist. The install runs after the device checks of issues 2 to 5 pass.
+Verified: `./install.sh` ran. A new login shell finds `airbridge` in `~/.local/bin` and `airbridge doctor` reports the real state. The skill is in `~/.claude/skills`, `~/.codex/skills` and `~/.pi/agent/skills`, and Claude Code lists it. Open: an agent in another project uses it for a full loop.
 
 - `install.sh`: build, copy the binary to `~/.local/bin`, copy the drop-in, install the skill.
 - `skills/airbridge/SKILL.md` for Claude Code and Codex.
