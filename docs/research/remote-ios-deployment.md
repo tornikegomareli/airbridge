@@ -379,6 +379,23 @@ Run on 2026-12-05 after the research, on macOS 27.2 with Xcode 27.2 and the phon
 - **Tailscale.** Mac client 1.98.5. The phone's node is offline, so no VPN test was possible. `tailscale serve` has no config.
 - **Spot checks of the sources.** Read again from GitHub: RoamRun PR #40 (the 1 h 20 min record on 5G), JitStreamer-EB issue #41 ("Cellular is strictly disallowed by lockdown"), RoamRun commit `0fb7b99` (OTA on cellular), RoamRun's license, README and `docs/ota.md`. All match the text above.
 
+### Device checks with `airbridge` on Doomile
+
+Run on 2026-12-05 on Doomile (iPhone19,4, iOS 27.2.1), with the Mac and the phone on Wi-Fi.
+
+- **Direct on the same network.** Build, install and launch of a small app took 17 seconds. `launch --console` with `OS_ACTIVITY_DT_MODE=enable` returned the `print` line and the `Logger` line.
+- **Locked phone.** `devicectl device install app` worked while the phone was locked. `launch` failed with `FBSOpenApplicationErrorDomain error 7`, "Locked". This answers the open point in section E for the same network.
+- **Reachability.** The connection state in `devicectl list devices` lagged behind a network change. `devicectl device info lockState` fails at once for a phone that is away. For a phone that just woke up, the first call failed and the next one passed.
+- **OTA requests.** After the tap on the `itms-services` link, the client `com.apple.appstored/1.0 iOS/27.2.1` sent `GET manifest.plist`, then `HEAD app.ipa`, then `GET app.ipa`. It sent no `Range` header. This settles the range part of claim 8 for a 93 KB IPA.
+- **OTA through Tailscale.** Safari and `appstored` both resolved the Mac's `ts.net` name and downloaded through `tailscale serve`. The phone was on Wi-Fi. Cellular was not tested yet.
+- **This Mac does not resolve its own `ts.net` name.** `curl` on the Mac needs `--resolve` with the tailnet address. The phone resolves the name.
+- **First HTTPS request.** The first request to a new `tailscale serve` port failed while Tailscale fetched the certificate. Later requests passed.
+- **A broken IPA.** An IPA that `ditto -c -k` made with its default options held `._name` files for extended attributes. iOS answered: "Unable to Install. This app cannot be installed because its integrity could not be verified." `ditto --norsrc --noextattr` makes a clean archive.
+- **Retry installs the old build.** After a failed install, a second attempt on the phone fetched the manifest of the failed build again, while the page of a newer build was open.
+- **Development build over OTA.** Not settled. The only attempts so far used the broken IPA.
+- **Screenshot.** `devicectl device capture screenshot` works. This phone has two displays, and the default one can be off, so `--display-unique-id` from `devicectl device info displays` is needed.
+- **Open a URL.** `devicectl device process openURL` opened a page in Safari while the phone was unlocked.
+
 ## 6. Sources
 
 Apple:

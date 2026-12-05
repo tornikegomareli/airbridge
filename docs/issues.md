@@ -39,9 +39,9 @@ Done when: `airbridge logs` shows a `print` line and a `Logger` line from the ex
 
 ## 4. OTA publish
 
-Status: code done, tap not verified
+Status: download verified on the phone, install not verified
 
-Verified: from the Mac, through `tailscale serve` and the tailnet address: the install page, the manifest and the IPA load with a valid certificate, `status` moves to `downloaded` after the IPA fetch, and paths outside the three files return 404. The first HTTPS request failed while Tailscale fetched the certificate, so `run` now waits for the name to answer. Open: the tap on Doomile, which decides if a development build installs over OTA.
+Verified: Doomile loaded the install page over the `ts.net` name, and after the tap `appstored` fetched the manifest and the IPA through Tailscale. `status` moved to `downloaded`. The install failed with "integrity could not be verified", because the IPA held `._` files for extended attributes. That is fixed and tested, and the fixed IPA installs over Direct. A retry on the phone fetched the failed build again, so each app now has one published build. Open: one tap on the page of the fixed build, which also decides if iOS accepts a development build over OTA.
 
 - Profile check, IPA, manifest, install page, build folder, cleanup of old builds.
 - `airbridge server` and its start on demand. `tailscale serve` setup.
