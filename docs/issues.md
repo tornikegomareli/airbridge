@@ -76,3 +76,26 @@ Verified: `./install.sh` ran. A new login shell finds `airbridge` in `~/.local/b
 - `README.md` with setup in a few lines.
 
 Done when: a new shell runs `airbridge doctor`, and an agent in another project finds and uses the skill.
+
+## 7. Real app and larger IPA
+
+Status: download done, install and 250 MB not confirmed
+
+Verified: `airbridge run --scheme drooop-iOS --transport ota -- -skipMacroValidation` in the Drooop repository built in 40 seconds and published a 26 MB IPA. Doomile downloaded it on cellular through a Tailscale relay in about 70 seconds, in one request. Drooop's source was not changed, so it sends no logs after OTA.
+
+- `run` passes the words after `--` to `xcodebuild`.
+- `run` and `doctor` report the download size and a relayed path.
+- `status --bundle` for two apps that wait at the same time.
+
+Open: Tornike confirms that Drooop opens with its data. A 250 MB build is published for a test on Wi-Fi. Logs from Drooop need the drop-in in Drooop, which is his decision.
+
+## 8. Product scope and packaging
+
+Status: written, not published
+
+- `docs/product.md`: scope, alternatives, limits, next steps.
+- `airbridge version` and `airbridge update`, `CHANGELOG.md`, `scripts/release.sh`, a test workflow.
+- `install.sh` builds the newest release from source. Verified in a scratch folder: fresh install, repeat, and `airbridge update`.
+- The example project takes the team and the server from the environment, so the tree holds no team ID and no tailnet name.
+
+Open: the GitHub repository, its owner, its visibility, the license, and the first release.

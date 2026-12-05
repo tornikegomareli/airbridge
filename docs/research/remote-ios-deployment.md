@@ -396,6 +396,8 @@ Run on 2026-12-05 on Doomile (iPhone19,4, iOS 27.2.1), with the Mac and the phon
 - **Logs after an OTA install.** The app read its own `OSLogStore` entries and its stdout, and posted them to the Mac over the tailnet. Both arrived within 5 seconds of the launch.
 - **Cellular only, developer ports.** With Wi-Fi off, `tailscale ping` reached the phone through a relay (DERP). TCP 49152 and TCP 62078 on the phone's tailnet address gave no answer, and CoreDevice could not reach the phone. This confirms claim 6 on this phone and iOS 27.2.1.
 - **Cellular only, OTA.** Safari and `appstored` downloaded the page, the manifest and a 91 KB IPA through the relay. The development build installed, started, and sent its launch event and its logs to the Mac. Large IPAs were not tested.
+- **A real app over OTA on cellular.** Drooop (Debug build, 26 MB IPA, one embedded framework, Swift macros) was built with `-skipMacroValidation`, published, and downloaded by the phone in one `GET`, with no `Range` header and no retry. Its `drooop.debug.dylib` is 66 MB raw and 18.5 MB in the archive, which is most of the download.
+- **Relay speed.** On cellular the path was a Tailscale relay (DERP, Warsaw), not a direct one. The transfer ran at about 377 KB per second, so 26 MB took about 70 seconds. `tailscale netcheck` on the Mac reports `MappingVariesByDestIP: true` and `PortMapping: UPnP`. On Wi-Fi the path to the phone was direct.
 - **Screenshot.** `devicectl device capture screenshot` works. This phone has two displays, and the default one can be off, so `--display-unique-id` from `devicectl device info displays` is needed.
 - **Open a URL.** `devicectl device process openURL` opened a page in Safari while the phone was unlocked.
 
