@@ -51,19 +51,27 @@ enum Run {
         // Each run starts the log again.
         try? FileManager.default.removeItem(at: store.logFile(bundleId: app.bundleId))
 
-        guard direct else {
-            throw Failure("\(device.name) is not reachable, and OTA is not built yet.")
+        let result: RunResult
+        var token: String?
+        if direct {
+            progress("Installing on \(device.name)")
+            try Direct.install(app, on: device)
+            progress("Launching")
+            try Direct.launch(app, on: device, log: store.logFile(bundleId: app.bundleId))
+            result = RunResult(
+                status: "launched", transport: "direct", device: device.name, bundleId: app.bundleId, url: nil)
+        } else {
+            progress("Publishing for \(device.name)")
+            let published = try OTA.publish(app, for: device, store: store)
+            token = published.token
+            result = RunResult(
+                status: "awaiting_user_install", transport: "ota", device: device.name, bundleId: app.bundleId,
+                url: published.url)
         }
-        progress("Installing on \(device.name)")
-        try Direct.install(app, on: device)
-        progress("Launching")
-        try Direct.launch(app, on: device, log: store.logFile(bundleId: app.bundleId))
 
-        let result = RunResult(
-            status: "launched", transport: "direct", device: device.name, bundleId: app.bundleId, url: nil)
         try store.save(Deployment(
             time: Date(), transport: result.transport, device: device.name, bundleId: app.bundleId,
-            status: result.status, url: nil, token: nil))
+            status: result.status, url: result.url, token: token))
         return result
     }
 

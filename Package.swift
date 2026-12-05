@@ -12,6 +12,6 @@ let package = Package(
         .executableTarget(name: "airbridge", dependencies: ["AirBridgeCore"]),
         .target(name: "AirBridgeCore"),
         .target(name: "AirBridgeLog"),
-        .testTarget(name: "AirBridgeCoreTests", dependencies: ["AirBridgeCore"]),
+        .testTarget(name: "AirBridgeCoreTests", dependencies: ["AirBridgeCore", "AirBridgeLog"]),
     ]
 )

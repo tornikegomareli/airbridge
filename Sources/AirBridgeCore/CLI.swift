@@ -21,7 +21,12 @@ public enum CLI {
             let arguments = try Arguments(raw)
             switch arguments.command {
             case "run": try run(arguments)
+            case "status": try status(arguments)
             case "logs": try logs(arguments)
+            case "server":
+                let store = Store.standard
+                try store.prepare()
+                try Server.run(store: store, port: Tailscale.port)
             case "devices": try devices(arguments)
             case "doctor": return doctor(arguments)
             case "help", "--help", "-h": print(usage)
@@ -47,6 +52,28 @@ public enum CLI {
             print("Open this link on \(result.device) and tap Install:\n\(url)")
         } else {
             print("\(result.bundleId) runs on \(result.device).")
+        }
+    }
+
+    static func status(_ arguments: Arguments) throws {
+        let store = Store.standard
+        guard let deployment = store.lastDeployment() else {
+            throw Failure("No run yet. Run 'airbridge run' first.")
+        }
+        let state = Store.status(of: deployment, events: store.recordedEvents())
+        if arguments.flags.contains("json") {
+            printJSON(RunResult(
+                status: state, transport: deployment.transport, device: deployment.device,
+                bundleId: deployment.bundleId, url: deployment.url))
+            return
+        }
+        switch state {
+        case "launched":
+            print("\(deployment.bundleId) runs on \(deployment.device).")
+        case "downloaded":
+            print("\(deployment.device) has downloaded the build. Open the app from the Home Screen.")
+        default:
+            print("Waiting for the install. Open this link on \(deployment.device) and tap Install:\n\(deployment.url ?? "")")
         }
     }
 

@@ -1,0 +1,126 @@
+import Foundation
+import Testing
+
+@testable import AirBridgeCore
+
+struct HTTPTests {
+    @Test func parsesHead() {
+        let head = HTTP.parseHead(Data("POST /log?x=1 HTTP/1.1\r\nHost: mac\r\nContent-Length: 12".utf8))
+        #expect(head == HTTPHead(method: "POST", path: "/log", headers: ["host": "mac", "content-length": "12"]))
+        #expect(head?.contentLength == 12)
+    }
+
+    @Test func rejectsBrokenRequestLine() {
+        #expect(HTTP.parseHead(Data("nonsense".utf8)) == nil)
+    }
+
+    static let token = "abcdefgh12345678"
+
+    @Test(arguments: [
+        ("GET", "/health", Route.health),
+        ("GET", "/\(token)/", .file(token: token, name: "index.html")),
+        ("GET", "/\(token)", .file(token: token, name: "index.html")),
+        ("GET", "/\(token)/manifest.plist", .file(token: token, name: "manifest.plist")),
+        ("HEAD", "/\(token)/app.ipa", .file(token: token, name: "app.ipa")),
+        ("POST", "/log", .log),
+        ("GET", "/\(token)/meta.json", .notFound),
+        ("GET", "/\(token)/../last.json", .notFound),
+        ("GET", "/../../etc/passwd", .notFound),
+        ("GET", "/SHORT/app.ipa", .notFound),
+        ("GET", "/", .notFound),
+        ("DELETE", "/\(token)/app.ipa", .notFound),
+        ("POST", "/\(token)/app.ipa", .notFound),
+    ])
+    func routes(method: String, path: String, expected: Route) {
+        #expect(HTTP.route(method: method, path: path) == expected)
+    }
+
+    @Test(arguments: [("com.example.app", true), ("a-b_c.1", true), ("../x", false), (".hidden", false), ("a/b", false), ("", false)])
+    func bundleIdCheck(text: String, valid: Bool) {
+        #expect(Server.isBundleId(text) == valid)
+    }
+}
+
+struct OTATests {
+    let app = BuiltApp(
+        path: URL(fileURLWithPath: "/d/Hello.app"), bundleId: "dev.airbridge.hello", name: "Hello <App>",
+        version: "1.2", executable: "Hello")
+    let device = Device(name: "Doomile", udid: "UDID-1", osVersion: "27.2", developerMode: true, state: "unavailable", lastConnection: 0)
+    let now = Date(timeIntervalSince1970: 1_000_000)
+
+    @Test func manifestNamesTheIPAAndTheApp() throws {
+        let data = try OTA.manifest(for: app, ipaURL: "https://mac.ts.net:47443/t/app.ipa")
+        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let item = try #require((plist["items"] as? [[String: Any]])?.first)
+        #expect((item["assets"] as? [[String: String]]) == [["kind": "software-package", "url": "https://mac.ts.net:47443/t/app.ipa"]])
+        #expect((item["metadata"] as? [String: String]) == [
+            "bundle-identifier": "dev.airbridge.hello", "bundle-version": "1.2", "kind": "software", "title": "Hello <App>",
+        ])
+    }
+
+    @Test func installPageEscapesAndLinks() {
+        let page = OTA.installPage(for: app, manifestURL: "https://mac.ts.net:47443/t/manifest.plist", built: now)
+        #expect(page.contains("Hello &lt;App&gt;"))
+        #expect(page.contains(#"href="itms-services://?action=download-manifest&amp;url=https://mac.ts.net:47443/t/manifest.plist""#))
+    }
+
+    @Test func tokensPassTheRouteCheck() {
+        #expect(HTTP.isToken(OTA.newToken()))
+        #expect(OTA.newToken() != OTA.newToken())
+    }
+
+    @Test func profileMustBeCurrentAndNameTheDevice() throws {
+        let good = Profile(devices: ["UDID-1"], allDevices: false, expiration: now + 60)
+        try OTA.check(good, for: device, now: now)
+        try OTA.check(Profile(devices: [], allDevices: true, expiration: now + 60), for: device, now: now)
+        #expect(throws: Failure.self) { try OTA.check(Profile(devices: ["OTHER"], allDevices: false, expiration: now + 60), for: device, now: now) }
+        #expect(throws: Failure.self) { try OTA.check(Profile(devices: ["UDID-1"], allDevices: false, expiration: now - 60), for: device, now: now) }
+    }
+
+    @Test func parsesProfilePlist() throws {
+        let plist: [String: Any] = ["ExpirationDate": now, "ProvisionedDevices": ["A", "B"]]
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        #expect(OTA.parseProfile(data) == Profile(devices: ["A", "B"], allDevices: false, expiration: now))
+    }
+}
+
+struct StatusTests {
+    let start = Date(timeIntervalSince1970: 1_000_000)
+
+    func ota() -> Deployment {
+        Deployment(time: start, transport: "ota", device: "Doomile", bundleId: "x", status: "awaiting_user_install", url: "u", token: "t1")
+    }
+
+    @Test func directKeepsItsStatus() {
+        let direct = Deployment(time: start, transport: "direct", device: "Doomile", bundleId: "x", status: "launched")
+        #expect(Store.status(of: direct, events: []) == "launched")
+    }
+
+    @Test func otaWaitsUntilThePhoneFetchesThisBuild() {
+        let otherBuild = Event(kind: .downloaded, time: start + 5, token: "t0")
+        #expect(Store.status(of: ota(), events: [otherBuild]) == "awaiting_user_install")
+        #expect(Store.status(of: ota(), events: [Event(kind: .downloaded, time: start + 5, token: "t1")]) == "downloaded")
+    }
+
+    @Test func aLaunchCountsOnlyAfterTheDownload() {
+        let download = Event(kind: .downloaded, time: start + 10, token: "t1")
+        let oldLaunch = Event(kind: .launched, time: start + 2, bundleId: "x")
+        let newLaunch = Event(kind: .launched, time: start + 30, bundleId: "x")
+        let otherApp = Event(kind: .launched, time: start + 30, bundleId: "y")
+        #expect(Store.status(of: ota(), events: [oldLaunch, download]) == "downloaded")
+        #expect(Store.status(of: ota(), events: [oldLaunch, download, otherApp]) == "downloaded")
+        #expect(Store.status(of: ota(), events: [oldLaunch, download, newLaunch]) == "launched")
+        #expect(Store.status(of: ota(), events: [oldLaunch]) == "awaiting_user_install")
+    }
+
+    @Test func eventsSurviveTheFile() throws {
+        let store = Store(root: FileManager.default.temporaryDirectory.appending(path: "airbridge-test-\(UUID().uuidString)"))
+        try store.prepare()
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        let event = Event(kind: .downloaded, time: start, token: "t1")
+        store.record(event)
+        store.record(Event(kind: .launched, time: start + 1, bundleId: "x"))
+        #expect(store.recordedEvents().count == 2)
+        #expect(store.recordedEvents().first == event)
+    }
+}

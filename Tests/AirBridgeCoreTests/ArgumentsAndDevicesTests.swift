@@ -76,10 +76,12 @@ struct TailscaleTests {
     @Test func parsesStatus() {
         let json = """
             {"BackendState": "Running", "CertDomains": ["mac.tail1.ts.net"],
-             "Self": {"DNSName": "mac.tail1.ts.net.", "OS": "macOS", "Online": true},
+             "Self": {"DNSName": "mac.tail1.ts.net.", "OS": "macOS", "Online": true,
+                      "TailscaleIPs": ["fd7a::1", "100.1.2.3"]},
              "Peer": {"k1": {"OS": "iOS", "Online": false}, "k2": {"OS": "iOS", "Online": true}}}
             """
         #expect(Tailscale.parse(Data(json.utf8)) == TailscaleStatus(
-            running: true, hostName: "mac.tail1.ts.net", hasCertificates: true, iOSPeerOnline: true))
+            running: true, hostName: "mac.tail1.ts.net", address: "100.1.2.3", hasCertificates: true,
+            iOSPeerOnline: true))
     }
 }
