@@ -6,7 +6,7 @@ Each release of airbridge, newest first. Changes that are not in a release yet a
 
 **Added**
 - A new install page with the AirBridge look. It shows the app's icon, the version and build number, the branch and commit, the size, and how the build is signed.
-- The arc on the page fills with the real progress of the download, and the button says what happens: Downloading, Installing, Open.
+- A package flies along the arc on the page with the real progress of the download, and lands on the phone's end. The button says what happens: Downloading, Installing, Open.
 - `airbridge run --note "what changed"` puts that line on the install page.
 - The page says when a newer build has replaced the one it shows.
 

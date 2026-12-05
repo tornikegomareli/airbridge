@@ -124,9 +124,12 @@ It shows what a developer can check before the install:
 Its behavior:
 
 - A tap on Install starts the iOS install. The button then rests for 20 seconds, because a second tap would install again and close the app.
-- The page asks `state` every second. While the phone downloads, the arc fills with the share that the server has sent, and the page shows the megabytes.
-- At `downloaded` it waits 4 seconds for iOS to finish, and then the button becomes Open. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
+- The page asks `state` every second. While the phone downloads, a package flies along the arc to the share that the server has sent, the arc fills behind it, and the page shows the megabytes. The server reports in uneven steps, and the package follows them smoothly.
+- At `downloaded` the package lands on the device's end of the arc. The button becomes Open after the landing, and not before 4 seconds have passed, so iOS has time to finish. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
 - When `state` answers 404, a newer build has replaced this one, and the page says so.
+- With reduced motion turned on, the package moves along the arc without the smooth follow and the bob.
+
+The numbers of the flight were chosen in the lab, `lab/route`, and are in `lab/route/chosen.json`. Run `python3 lab/serve.py` to open the lab.
 
 ## Files
 

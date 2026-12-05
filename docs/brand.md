@@ -6,7 +6,9 @@ The brand comes from the name: a bridge through the air, from the Mac to the pho
 
 An arc between two points. The left point is the Mac and the right point is the phone. The file is `docs/brand/mark.svg`.
 
-The mark is also the progress bar of the install page. The arc starts as a dashed line and fills with the accent as the build crosses. Use the arc for a real connection or real progress, and for nothing else.
+The mark is also the progress bar of the install page. The arc starts as a dashed line, and a small package flies along it while the build downloads. The arc fills with the accent behind the package. Use the arc for a real connection or real progress, and for nothing else.
+
+The package is always where the download is. It never moves by itself.
 
 ## Color
 
