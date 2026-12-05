@@ -50,6 +50,7 @@ struct InstallPage {
             "name": app.name,
             "device": deviceName,
             "state": statePath,
+            "size": size,
             "open": app.urlScheme.map { "\($0)://" } ?? NSNull(),
         ]
         let json = (try? JSONSerialization.data(withJSONObject: values)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -142,6 +143,9 @@ struct InstallPage {
             /* The dim layer and the round progress of an app that installs. */
             .pie { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.5); opacity: 0; transition: opacity 0.2s ease-out; }
             .pie.on { opacity: 1; }
+            /* After the download iOS still installs. The round progress turns until it can be done. */
+            .pie.installing i { background: conic-gradient(rgb(255 255 255 / 0.9) 90deg, transparent 0); background-clip: content-box; animation: turn 0.9s linear infinite; }
+            @keyframes turn { to { rotate: 1turn; } }
             .pie i {
               width: 30px; height: 30px; padding: 2px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.9);
               background: conic-gradient(rgb(255 255 255 / 0.9) calc(var(--share, 0) * 360deg), transparent 0); background-clip: content-box;
@@ -179,7 +183,7 @@ struct InstallPage {
 
             @media (prefers-reduced-motion: reduce) {
               .button, .route .to, #package, #package.landed, .pie { transition: none; }
-              .route .ring.pulse, .icon.settle { animation: none; }
+              .route .ring.pulse, .icon.settle, .pie.installing i { animation: none; }
             }
             </style>
             </head>
@@ -273,8 +277,7 @@ struct InstallPage {
                 parcel.classList.add("landed");
                 document.getElementById("to").classList.add("arrived");
                 document.getElementById("ring").classList.add("pulse");
-                pie.classList.remove("on");
-                document.getElementById("icon").classList.add("settle");
+                pie.classList.add("installing");
                 // One thing at a time: the package lands first, and then the button changes.
                 setTimeout(() => ready(), Math.max(0, openAfter - Date.now()));
               };
@@ -332,11 +335,13 @@ struct InstallPage {
               };
 
               const ready = () => {
+                pie.classList.remove("on", "installing");
+                document.getElementById("icon").classList.add("settle");
                 if (build.open) {
                   action.href = build.open;
                   action.textContent = "Open " + build.name;
                   action.classList.remove("resting");
-                  status.textContent = "If it does not open, wait a moment and tap again.";
+                  status.textContent = "Installed on " + build.device + ".";
                 } else {
                   action.hidden = true;
                   status.textContent = "Installed. Open " + build.name + " from the Home Screen.";
@@ -381,12 +386,20 @@ struct InstallPage {
                   status.textContent = "Downloading, " + megabytes(reply.sent) + " of " + megabytes(reply.size) + measure(reply.sent);
                 } else if (reply.state === "downloaded" && phase !== "done") {
                   // A page that is opened again after the download goes straight to Open.
-                  arrived(4000);
+                  // The page gets no sign when iOS has finished. A tap on Open before that fails, so the
+                  // wait is long: 10 seconds, and more for a large app.
+                  arrived(Math.min(30000, 10000 + build.size / 1e6 * 300));
                 }
               };
 
               action.addEventListener("click", () => {
-                if (phase === "done") return;
+                if (phase === "done") {
+                  // The page cannot ask iOS if the install is done. When the app did not open, say why.
+                  setTimeout(() => {
+                    if (!document.hidden) status.textContent = "iOS has not finished the install yet. Tap Open again in a few seconds.";
+                  }, 1500);
+                  return;
+                }
                 phase = "asked";
                 // A second tap would install again and close the app, so the button rests.
                 setTimeout(() => action.classList.add("resting"), 50);
