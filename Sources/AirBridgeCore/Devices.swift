@@ -100,10 +100,16 @@ enum Devices {
     /// Asks the device a small question to learn if Direct works now.
     ///
     /// The connection state in the device list can lag behind a network change, so this is the
-    /// only reliable check.
+    /// only reliable check. A phone that just woke up fails the first question and passes the
+    /// next one, so it is asked three times. A phone that is away fails each one at once.
     static func isReachable(_ device: Device) -> Bool {
-        Shell.run("xcrun", [
-            "devicectl", "device", "info", "lockState", "--device", device.udid, "--timeout", "15", "--quiet",
-        ]).succeeded
+        for attempt in 1...3 {
+            let answer = Shell.run("xcrun", [
+                "devicectl", "device", "info", "lockState", "--device", device.udid, "--timeout", "15", "--quiet",
+            ])
+            if answer.succeeded { return true }
+            if attempt < 3 { Thread.sleep(forTimeInterval: 2) }
+        }
+        return false
     }
 }

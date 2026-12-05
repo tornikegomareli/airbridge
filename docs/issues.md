@@ -16,9 +16,9 @@ Done when: `airbridge devices` lists Doomile as reachable, and `airbridge doctor
 
 ## 2. Direct run
 
-Status: code done, launch not verified
+Status: done
 
-Verified: on Doomile (iOS 27.2.1), `airbridge run` built, signed and installed `Example/Hello`. The launch stopped with the locked-device error, because the phone was locked. Open: one run with the phone unlocked.
+Verified: on Doomile (iOS 27.2.1, unlocked, same network), `airbridge run` in `Example/Hello` ended with `launched` over Direct in 17 seconds, three times. With the phone locked, the run installed the app and failed with the locked-device message. A phone that just woke up failed the first reachability question, so `run` now asks up to three times.
 
 - Find the project and the scheme. Build. Find the `.app` and its bundle ID.
 - Install and launch with `devicectl`. Confirm the process on the device.
@@ -28,9 +28,9 @@ Done when: `airbridge run` in `Example/Hello` ends with `launched` and the app i
 
 ## 3. Logs on Direct
 
-Status: code done, not verified on the device
+Status: done
 
-Verified: needs the unlocked launch of issue 2.
+Verified: after the Direct launch on Doomile, `airbridge logs` showed `hello from print` and `[app] hello from Logger`. `--follow` and `--lines` work. A bug was fixed: `--follow` emptied an existing log.
 
 - Launch with `--console` in the background. Write the output to `~/.airbridge/logs/<bundle ID>.log`.
 - `airbridge logs` with `--lines` and `--follow`.

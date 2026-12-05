@@ -28,7 +28,7 @@ airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
 2. **Find the scheme.** Use the flag. Without a flag, use the only scheme. Fail with the list when there are several.
 3. **Find the device.** See "Device choice".
 4. **Build.** `xcodebuild build` with `-destination generic/platform=iOS`, `-configuration Debug` by default, and `-allowProvisioningUpdates`. The output goes to `~/.airbridge/build.log`. On failure, print the `error:` lines and the path of the log.
-5. **Pick the transport.** `auto` uses Direct when `devicectl device info lockState` succeeds within 15 seconds, and OTA otherwise. The device list is not used for this, because its state lags behind a network change.
+5. **Pick the transport.** `auto` uses Direct when `devicectl device info lockState` succeeds, and OTA otherwise. The question is asked up to three times, 2 seconds apart, because a phone that just woke up fails the first one. A phone that is away fails each one at once. The device list is not used for this, because its state lags behind a network change.
 6. **Direct.** Install the `.app`. Launch it with `--terminate-existing` and `--console`, with the output appended to the log file. Report `launched` only when the app is in the device's process list. A locked device fails with "Unlock it and run again"; the app is installed at that point.
 7. **OTA.** Check that the provisioning profile in the `.app` names the device and has not expired. Pack the IPA. Write the build folder. Make sure the server and `tailscale serve` are up. Wait until the HTTPS name answers, because Tailscale fetches the certificate on the first request and that request can fail. Report `awaiting_user_install` with the link.
 

@@ -86,7 +86,10 @@ public enum CLI {
         let lines = arguments.options["lines"].flatMap(Int.init) ?? 200
 
         if arguments.flags.contains("follow") {
-            FileManager.default.createFile(atPath: file.path, contents: nil, attributes: nil)
+            // tail needs the file to exist. An existing log must stay as it is.
+            if !FileManager.default.fileExists(atPath: file.path) {
+                FileManager.default.createFile(atPath: file.path, contents: nil)
+            }
             let argv = ["tail", "-n", "\(lines)", "-F", file.path].map { strdup($0) } + [nil]
             execv("/usr/bin/tail", argv)
             throw Failure("tail did not start.")
