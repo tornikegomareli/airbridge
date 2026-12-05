@@ -50,14 +50,15 @@ enum OTA {
 
     /// What the person should know before the tap: the size, and a slow or missing connection.
     static func note(size: Int, phoneOnline: Bool, path: TailnetPath?) -> String {
-        let megabytes = max(1, Int((Double(size) / 1_000_000).rounded()))
+        let megabytes = Int((Double(size) / 1_000_000).rounded())
+        let download = megabytes < 1 ? "The download is less than 1 MB." : "The download is \(megabytes) MB."
         guard phoneOnline else {
-            return "The download is \(megabytes) MB. No iOS device is online in the tailnet: turn Tailscale on on the phone before you open the link."
+            return "\(download) No iOS device is online in the tailnet: turn Tailscale on on the phone before you open the link."
         }
-        guard case .relay = path else { return "The download is \(megabytes) MB." }
+        guard case .relay = path else { return download }
         let seconds = Double(size) / Tailscale.relaySpeed
         let time = seconds < 90 ? "about \(max(1, Int((seconds / 10).rounded())) * 10) seconds" : "about \(Int((seconds / 60).rounded())) minutes"
-        return "The download is \(megabytes) MB. The phone is reached through a Tailscale relay, which is slow: expect \(time)."
+        return "\(download) The phone is reached through a Tailscale relay, which is slow: expect \(time)."
     }
 
     /// Waits until the HTTPS name answers. Tailscale fetches the certificate on the first

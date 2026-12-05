@@ -87,6 +87,7 @@ struct OTATests {
             == "The download is 26 MB. The phone is reached through a Tailscale relay, which is slow: expect about 70 seconds.")
         #expect(OTA.note(size: 250_000_000, phoneOnline: true, path: .relay("waw")).hasSuffix("expect about 11 minutes."))
         #expect(OTA.note(size: 91_000, phoneOnline: false, path: nil).contains("turn Tailscale on on the phone"))
+        #expect(OTA.note(size: 91_000, phoneOnline: true, path: .direct) == "The download is less than 1 MB.")
     }
 
     @Test func manifestNamesTheIPAAndTheApp() throws {
