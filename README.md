@@ -6,24 +6,22 @@
 
 You leave the Mac at home, take the iPhone, and tell Claude Code or Codex: "run it on my iPhone". No cable, no TestFlight, no archive.
 
-## Install
+## Set up
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/tornikegomareli/airbridge/main/install.sh | sh
-```
+1. **Install airbridge.**
 
-The installer builds airbridge from source and puts it in `~/.local/bin`. It gives Claude Code, Codex and pi a skill named `airbridge`. Then run:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/tornikegomareli/airbridge/main/install.sh | sh
+   ```
 
-```sh
-airbridge doctor
-```
+   It builds airbridge from source, puts it in `~/.local/bin`, and gives Claude Code, Codex and pi a skill named `airbridge`. It needs Xcode 27 or later.
+2. **Prepare the iPhone.** Pair it with Xcode once, with a cable, and turn on Developer Mode.
+3. **Set up Tailscale**, for the times when the phone is away. Install [Tailscale](https://tailscale.com) on the Mac and on the iPhone, and sign in to both with one account. Turn on HTTPS certificates on the [DNS page](https://login.tailscale.com/admin/dns) of the admin console.
+4. **Check.** Run `airbridge doctor`, or tell your agent "set up airbridge". It names each thing that is missing and how to fix it.
 
-It checks the setup and names each thing that is missing.
+Then tell your agent: "run it on my iPhone".
 
-## What you need
-
-- **Mac:** Xcode 27 or later. [Tailscale](https://tailscale.com), with HTTPS certificates turned on for the tailnet.
-- **iPhone:** paired with Xcode once, Developer Mode on, and Tailscale on in the same tailnet.
+You never choose a mode. With the phone on the desk, on a cable or on the same Wi-Fi, `airbridge run` installs and launches like Run in Xcode, and it needs no Tailscale. When the Mac cannot reach the phone, it gives you an install link.
 
 ## Use
 

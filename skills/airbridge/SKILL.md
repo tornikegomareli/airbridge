@@ -35,6 +35,6 @@ On OTA the app must send its own logs. When `airbridge logs` reports no lines af
 
 `Logger` hides interpolated values as `<private>`. Mark the values you need with `privacy: .public`.
 
-## When something is missing
+## Set up, and when something is missing
 
-`airbridge doctor` checks Xcode, Tailscale, the phone and both transports, and names the fix for each failed line. OTA needs Tailscale turned on on the phone.
+`airbridge doctor` checks Xcode, Tailscale, the phone and both transports. When the user asks to set up airbridge, or a run fails on a missing part, run it and give the user each `FIX` line as one step, in order. Run it again after each step. The setup is done when no `FIX` line is left. OTA needs Tailscale turned on on the phone; Direct does not.

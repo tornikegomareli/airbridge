@@ -24,7 +24,7 @@ enum Doctor {
             ok: tailscale?.running == true,
             detail: tailscale?.running == true
                 ? tailscale?.hostName ?? "running"
-                : "Tailscale is not running. Start Tailscale on this Mac and sign in."
+                : "Tailscale is not running. Install it from https://tailscale.com/download, start it on this Mac, and sign in. Only the over-the-air path needs it."
         ))
         if let host = tailscale?.hostName {
             checks.append(Check(
@@ -39,14 +39,14 @@ enum Doctor {
                 ok: tailscale.hasCertificates,
                 detail: tailscale.hasCertificates
                     ? "on"
-                    : "Turn on HTTPS certificates in the Tailscale admin console, on the DNS page."
+                    : "Turn on HTTPS certificates for the tailnet: https://login.tailscale.com/admin/dns"
             ))
             checks.append(Check(
                 name: "Phone in the tailnet",
                 ok: tailscale.iOSPeerOnline,
                 detail: tailscale.iOSPeerOnline
                     ? "an iOS device is online"
-                    : "No iOS device is online in the tailnet. Turn Tailscale on on the phone. OTA needs it."
+                    : "No iOS device is online in the tailnet. Install Tailscale on the iPhone, sign in with the account of this Mac, and turn it on. OTA needs it."
             ))
             // A relay is no fault of the setup, so the line stays ok.
             if tailscale.iOSPeers.count == 1, let path = Tailscale.path(to: tailscale.iOSPeers[0]) {
@@ -64,7 +64,7 @@ enum Doctor {
             checks.append(Check(
                 name: "Device",
                 ok: false,
-                detail: "No paired iPhone or iPad. Pair the device once in Xcode's Device Hub."
+                detail: "No paired iPhone or iPad. Connect the device with a cable once and pair it in Xcode's Device Hub."
             ))
             return checks
         }

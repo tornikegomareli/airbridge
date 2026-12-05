@@ -7,6 +7,8 @@ Each release of airbridge, newest first. Changes that are not in a release yet a
 **Added**
 - The install page tells you when the download is done and then shows an Open button, for an app with a URL scheme. You no longer look for the app on the Home Screen.
 
+- The skill walks you through the setup: tell your agent "set up airbridge". `airbridge doctor` gives the address for each fix.
+
 **Fixed**
 - The app now sends its waiting log lines when you leave it. Before, lines waited until the app was open again, because iOS suspends an app soon after you leave it.
 - The first message from the app also carries what it prints while it starts.
