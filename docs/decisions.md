@@ -30,7 +30,7 @@ OTA. iOS blocks every other path (**research**, claim 6).
 AirBridge, with the check in answer 4. `--transport direct|ota` overrides it.
 
 **8. Which signing does OTA use?**
-The normal development build, the same `.app` that Direct installs, packed as an IPA. Reasons: no archive, no export, no distribution certificate, no second profile, and the build stays incremental. `xcodebuild -help` says the manifest is for "non-App Store exports" and does not exclude `debugging` (**checked**). RoamRun refuses development builds, so this is **open**: issue 4 tests it on Doomile. If iOS rejects it, OTA switches to an Ad Hoc export (`release-testing`).
+The normal development build, the same `.app` that Direct installs, packed as an IPA. Reasons: no archive, no export, no distribution certificate, no second profile, and the build stays incremental. `xcodebuild -help` says the manifest is for "non-App Store exports" and does not exclude `debugging` (**checked**). RoamRun refuses development builds, so issue 4 tested it on Doomile. Result: iOS 27.2.1 installs the development build over OTA. No Ad Hoc export is needed.
 
 ## OTA mechanics
 

@@ -392,7 +392,8 @@ Run on 2026-12-05 on Doomile (iPhone19,4, iOS 27.2.1), with the Mac and the phon
 - **First HTTPS request.** The first request to a new `tailscale serve` port failed while Tailscale fetched the certificate. Later requests passed.
 - **A broken IPA.** An IPA that `ditto -c -k` made with its default options held `._name` files for extended attributes. iOS answered: "Unable to Install. This app cannot be installed because its integrity could not be verified." `ditto --norsrc --noextattr` makes a clean archive.
 - **Retry installs the old build.** After a failed install, a second attempt on the phone fetched the manifest of the failed build again, while the page of a newer build was open.
-- **Development build over OTA.** Not settled. The only attempts so far used the broken IPA.
+- **Development build over OTA.** It works. A Debug build signed with an Xcode-managed development profile (`get-task-allow` true, the phone's UDID in the profile) installed through the `itms-services` link after the tap on the iOS alert. Developer Mode was on. This contradicts RoamRun's statement that iOS rejects such a build, and it changes the verdict of claim 7 to confirmed for development builds on iOS 27.2.1.
+- **Logs after an OTA install.** The app read its own `OSLogStore` entries and its stdout, and posted them to the Mac over the tailnet. Both arrived within 5 seconds of the launch.
 - **Screenshot.** `devicectl device capture screenshot` works. This phone has two displays, and the default one can be off, so `--display-unique-id` from `devicectl device info displays` is needed.
 - **Open a URL.** `devicectl device process openURL` opened a page in Safari while the phone was unlocked.
 

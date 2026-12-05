@@ -39,9 +39,9 @@ Done when: `airbridge logs` shows a `print` line and a `Logger` line from the ex
 
 ## 4. OTA publish
 
-Status: download verified on the phone, install not verified
+Status: done on Wi-Fi with Tailscale. Cellular not tested.
 
-Verified: Doomile loaded the install page over the `ts.net` name, and after the tap `appstored` fetched the manifest and the IPA through Tailscale. `status` moved to `downloaded`. The install failed with "integrity could not be verified", because the IPA held `._` files for extended attributes. That is fixed and tested, and the fixed IPA installs over Direct. A retry on the phone fetched the failed build again, so each app now has one published build. Open: one tap on the page of the fixed build, which also decides if iOS accepts a development build over OTA.
+Verified: on Doomile (iOS 27.2.1), a development-signed IPA installed through the `itms-services` link. `appstored` fetched the manifest and the IPA through `tailscale serve`, `status` moved to `downloaded`, and the app appeared in the device's app list, where it was absent before. No Ad Hoc export is needed. Two bugs were found and fixed on the way: the IPA held `._` files that broke the signature, and a retry on the phone installed an older build, so each app now has one published build.
 
 - Profile check, IPA, manifest, install page, build folder, cleanup of old builds.
 - `airbridge server` and its start on demand. `tailscale serve` setup.
@@ -54,9 +54,9 @@ Needs Tornike: Tailscale on for Doomile, and the taps.
 
 ## 5. Logs on OTA
 
-Status: code done, not verified on the device
+Status: done on Wi-Fi with Tailscale. Cellular not tested.
 
-Verified: a test runs the drop-in and the server in one process: a `print` line, a `Logger` line, an error-level entry and the launch event arrive, and system framework entries are left out. The drop-in compiles in `Example/Hello` with Swift 6 and MainActor default isolation. Open: the same on Doomile after an OTA install.
+Verified: after the OTA install on Doomile, the app was started without a console. `airbridge status` moved to `launched`, and `airbridge logs` showed `[app] hello from Logger` and `hello from print`, sent by the drop-in over the tailnet. A test also runs the drop-in and the server in one process.
 
 - `AirBridgeLog.swift`: launch event, stdout and stderr capture, `OSLogStore` polling, batching.
 - `POST /log` in the server. `launched` in `airbridge status`.
