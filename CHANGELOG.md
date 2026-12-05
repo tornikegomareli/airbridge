@@ -14,6 +14,7 @@ Each release of airbridge, newest first. Changes that are not in a release yet a
 
 **Changed**
 - Each app has one published build. A link to an older build now fails and cannot install old code.
+- The skill tells agents to use airbridge for every run on a real device, with a cable or without.
 
 ## 0.1.0
 
