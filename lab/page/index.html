@@ -137,7 +137,7 @@ label input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-
     </div>
     <div class="app">
       <div class="icon" id="icon"><img src="icon.png" alt=""><div class="pie" id="pie"><i></i></div></div>
-      <div><h1>Now Playing</h1><p>Version 1.0 (1) · Debug</p></div>
+      <div><h1>Mixtape</h1><p>Version 1.0 (1) · Debug</p></div>
     </div>
     <div class="button" id="button">Install</div>
     <p class="status" id="status">Tap here for a new download.</p>
@@ -265,7 +265,7 @@ label input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-
       if (c.icon !== "off") $("icon").classList.add("settle");
       $("button").textContent = "Installing…";
       $("status").textContent = "Downloaded. iOS is installing it on iPhone.";
-      setTimeout(() => { if (mine === run) { $("button").textContent = "Open Now Playing"; $("button").classList.remove("resting"); $("status").textContent = "If it does not open, wait a moment and tap again."; } }, 1800);
+      setTimeout(() => { if (mine === run) { $("button").textContent = "Open Mixtape"; $("button").classList.remove("resting"); $("status").textContent = "If it does not open, wait a moment and tap again."; } }, 1800);
     };
 
     const frame = now => {
@@ -301,7 +301,7 @@ label input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-
       if (freeze >= 1) {
         (devices ? $("phone") : $("to")).classList.add("arrived");
         parcel.classList.add("landed");
-        $("button").textContent = "Open Now Playing";
+        $("button").textContent = "Open Mixtape";
         $("status").textContent = "If it does not open, wait a moment and tap again.";
       } else {
         parcel.classList.add("out");

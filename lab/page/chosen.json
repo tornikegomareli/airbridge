@@ -1,0 +1,11 @@
+{
+  "seed": 7,
+  "seconds": 7,
+  "ends": "dots",
+  "glyph": 1,
+  "landing": "ring",
+  "bump": 1.12,
+  "speed": "speed",
+  "icon": "pie",
+  "settle": 0.92
+}
