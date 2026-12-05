@@ -1,0 +1,144 @@
+# AirBridge specification, version 1
+
+Decisions behind this document are in `docs/decisions.md`.
+
+## Purpose
+
+`airbridge` runs on the Mac. An agent calls it to put the current build of an iOS app on a physical iPhone and to read the app's logs. It works when the phone is next to the Mac, on another Wi-Fi behind a bridge, or on cellular.
+
+## Terms
+
+- **Direct**: install and launch through `devicectl`. Works when CoreDevice can reach the phone.
+- **OTA**: the phone downloads the build over HTTPS after the user taps Install.
+- **Build folder**: `~/.airbridge/builds/<token>/`, one per published OTA build.
+- **Drop-in**: the file `AirBridgeLog.swift` that an app adds to send its logs.
+
+## Commands
+
+Every command takes `--json`. With it, the command prints one JSON object on stdout and nothing else. Exit code 0 means success.
+
+### `airbridge run`
+
+```
+airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
+              [--device D] [--transport auto|direct|ota] [--json]
+```
+
+1. **Find the project.** Use the flag. Without a flag, use the only `.xcworkspace` in the current folder, or else the only `.xcodeproj`. Fail when there are none or several.
+2. **Find the scheme.** Use the flag. Without a flag, use the only scheme. Fail with the list when there are several.
+3. **Find the device.** See "Device choice".
+4. **Build.** `xcodebuild build` with `-destination generic/platform=iOS`, `-configuration Debug` by default, and `-allowProvisioningUpdates`. The output goes to `~/.airbridge/build.log`. On failure, print the `error:` lines and the path of the log.
+5. **Pick the transport.** `auto` uses Direct when `devicectl device info lockState` succeeds within 8 seconds, and OTA otherwise.
+6. **Direct.** Install the `.app`. Launch it with `--terminate-existing` and `--console`, with the output appended to the log file. Report `launched` only when the app is in the device's process list.
+7. **OTA.** Check that the provisioning profile in the `.app` names the device and has not expired. Pack the IPA. Write the build folder. Make sure the server and `tailscale serve` are up. Report `awaiting_user_install` with the link.
+
+JSON result:
+
+```json
+{
+  "status": "launched",
+  "transport": "direct",
+  "device": "Doomile",
+  "bundleId": "com.example.app",
+  "url": null
+}
+```
+
+`status` is `launched` or `awaiting_user_install`. `url` is the install page for OTA.
+
+### `airbridge status`
+
+Prints the state of the last `run`: `launched`, `awaiting_user_install`, `downloaded`, or `failed`.
+
+- `downloaded`: the server sent the whole IPA to a client.
+- `launched` for OTA: a log post with the launch event arrived from that bundle ID after the download.
+
+### `airbridge logs`
+
+```
+airbridge logs [--bundle ID] [--lines N] [--follow]
+```
+
+Prints `~/.airbridge/logs/<bundle ID>.log`. The default bundle ID is the one of the last `run`. Each `run` starts the file again.
+
+### `airbridge devices`
+
+Lists the paired physical iPhones and iPads: name, UDID, OS version, and whether Direct can reach each one now.
+
+### `airbridge doctor`
+
+Checks, each with one line and a fix:
+
+- Xcode and `devicectl` are present.
+- Tailscale runs, and the tailnet has HTTPS certificates.
+- A device is paired, and its Developer Mode is on.
+- Whether Direct can reach the default device.
+- Whether an iOS device is online in the tailnet. OTA needs that.
+
+### `airbridge server`
+
+Internal. `run` starts it in the background when `GET /health` on `127.0.0.1:47443` gets no answer.
+
+## Device choice
+
+Candidates are paired physical devices with iOS or iPadOS. `--device` takes a name or a UDID. When several candidates remain, the order is: tunnel connected first, then the latest connection date.
+
+## Server
+
+Binds `127.0.0.1:47443`. `tailscale serve --bg --https=47443 http://127.0.0.1:47443` publishes it inside the tailnet.
+
+| Request | Answer |
+|---|---|
+| `GET /health` | `ok` |
+| `GET /<token>/` | Install page |
+| `GET /<token>/manifest.plist` | Manifest, `text/xml` |
+| `GET` or `HEAD /<token>/app.ipa` | IPA, `application/octet-stream`. A complete `GET` records `downloaded`. |
+| `POST /log` | Appends the lines to the log file. A launch event records `launched`. |
+
+A token is 16 lowercase letters and digits. Any other path gets 404. The server does not support range requests or keep-alive.
+
+## Files
+
+```
+~/.airbridge/
+  builds/<token>/app.ipa, manifest.plist, index.html, meta.json
+  logs/<bundle ID>.log
+  events.jsonl        one line per published, downloaded, launched event
+  last.json           the last run
+  build.log
+  server.log
+  AirBridgeLog.swift  the drop-in, copied by install.sh
+```
+
+The 5 newest build folders are kept.
+
+## Drop-in
+
+```swift
+#if DEBUG
+AirBridgeLog.start(server: URL(string: "https://<mac>.<tailnet>.ts.net:47443")!)
+#endif
+```
+
+- The whole file is inside `#if DEBUG`.
+- It does nothing when the environment has `AIRBRIDGE_CONSOLE`, which Direct sets, because `devicectl` already captures the console.
+- It posts one launch event, then new lines every 2 seconds: stdout, stderr, and `OSLogStore` entries of the current process.
+- Limit: lines written just before a crash can be lost.
+
+## Errors
+
+Each failure prints one sentence that says what failed and what to do. Examples:
+
+- "The device is locked. Unlock it and run again."
+- "The provisioning profile of this build does not include Doomile. Add the device to the profile."
+- "Tailscale is not running. Start Tailscale on this Mac."
+
+## Not in version 1
+
+A bridge, MCP, GUI, debugger, screenshots, UI automation, range requests, Ad Hoc export (added only if the development build fails over OTA).
+
+## Acceptance
+
+1. With Doomile reachable, `airbridge run` in the example project ends with `launched`, and `airbridge logs` shows a `print` line and a `Logger` line from the app.
+2. With Doomile on cellular and Tailscale on, `airbridge run` ends with `awaiting_user_install`. After the taps, `airbridge status` shows `launched` and `airbridge logs` shows the app's lines.
+3. `airbridge doctor` names each missing precondition.

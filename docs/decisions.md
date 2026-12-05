@@ -1,0 +1,108 @@
+# AirBridge decisions
+
+Date: 2026-12-05. This is the grill session for `docs/plan.md`. Tornike delegated the answers, so each answer below is a decision. The rule for every answer: simple, easy to set up, and it must work.
+
+Evidence tags: **checked** means verified on this Mac today. **research** points to `docs/research/remote-ios-deployment.md`. **open** means an experiment on the phone must confirm it.
+
+## Goal and scope
+
+**1. Who is it for?**
+Tornike first. Nothing personal is hard-coded, so it can be shared later.
+
+**2. What is the one job?**
+An agent on the Mac puts the current build on the iPhone and reads its logs, wherever the phone is.
+
+**3. What is out of version 1?**
+A bridge of our own, an MCP server, a menu bar app, an iOS companion app, the debugger, UI automation, and more than one target device per run.
+
+## Transports
+
+**4. How does AirBridge know that Direct works?**
+It asks CoreDevice: `devicectl device info lockState` with a short timeout. Success means Direct. This check knows nothing about networks.
+
+**5. Does AirBridge depend on RoamRun?**
+No. This changes `docs/plan.md` section 4. The check in answer 4 passes on the same LAN, and also when RoamRun or Nuticast bridges the phone from another Wi-Fi. So a bridge is an optional add-on with no code in AirBridge. Reason: one tool to install, and the main scenario (cellular) does not use a bridge.
+
+**6. What happens on cellular only?**
+OTA. iOS blocks every other path (**research**, claim 6).
+
+**7. Who picks the transport?**
+AirBridge, with the check in answer 4. `--transport direct|ota` overrides it.
+
+**8. Which signing does OTA use?**
+The normal development build, the same `.app` that Direct installs, packed as an IPA. Reasons: no archive, no export, no distribution certificate, no second profile, and the build stays incremental. `xcodebuild -help` says the manifest is for "non-App Store exports" and does not exclude `debugging` (**checked**). RoamRun refuses development builds, so this is **open**: issue 4 tests it on Doomile. If iOS rejects it, OTA switches to an Ad Hoc export (`release-testing`).
+
+## OTA mechanics
+
+**9. Where does the phone download from?**
+From the Mac, through `tailscale serve` on HTTPS port 47443. The tailnet has HTTPS certificates on (**checked**: `CertDomains` lists the Mac). Funnel is never used.
+
+**10. What serves the files?**
+`airbridge server`: a static file server on `127.0.0.1:47443`, written with POSIX sockets, with no dependency. It serves an install page, the manifest and the IPA, and it accepts log posts.
+
+**11. When does the server run?**
+`airbridge run` starts it when it is not running. No LaunchAgent and no install step.
+
+**12. How does the user get the build?**
+`airbridge run` prints one HTTPS link. The agent sends it in the chat. The page has an Install button with the `itms-services` link.
+
+**13. Range requests?**
+No. RoamRun's server works without them (**research**, claim 8). Add them only if a large IPA fails.
+
+**14. How many builds are kept?**
+The last 5. Older ones are deleted at publish time.
+
+## Logs and status
+
+**15. Logs on Direct?**
+`devicectl ... launch --console` with `OS_ACTIVITY_DT_MODE=enable`, written to a log file. The app needs no change.
+
+**16. Logs on OTA?**
+The app must send them. One drop-in file, `AirBridgeLog.swift`, posts stdout, stderr and the app's own `OSLogStore` entries to the Mac. It is compiled only in Debug builds.
+
+**17. How does the agent read logs?**
+One command for both transports: `airbridge logs`.
+
+**18. What may `airbridge` claim?**
+Only what it saw. Direct: `launched` after the process is in the device's process list. OTA: `awaiting_user_install`, then `downloaded` when the phone has fetched the IPA, then `launched` when the app's first log post arrives.
+
+## Interface
+
+**19. CLI or MCP?**
+CLI with `--json`, plus a skill. Claude Code and Codex both have a shell.
+
+**20. Commands?**
+`run`, `logs`, `status`, `devices`, `doctor`. `server` is internal.
+
+**21. Configuration?**
+None. The default device is the paired iPhone or iPad that is connected, or else the one that connected last. `--device` overrides it.
+
+## Implementation
+
+**22. Language and dependencies?**
+Swift, one SwiftPM package, zero dependencies. Arguments are parsed by hand. Reason: the build is one `swift build`, and an app that adds the package gets nothing extra.
+
+**23. State?**
+Files under `~/.airbridge/`. No database.
+
+**24. Tests?**
+Swift Testing for the pure logic: argument parsing, device choice, manifest, HTTP parsing, status. Device behavior is verified on Doomile and recorded in the issue.
+
+**25. Install?**
+`./install.sh` builds the binary, puts it in `~/.local/bin`, copies the drop-in file to `~/.airbridge/`, and installs the skill.
+
+## Security
+
+**26. What can reach the server?**
+Only tailnet nodes. The server binds loopback, and `tailscale serve` is the only way in. Each build has a random path.
+
+**27. What does AirBridge do with signing keys?**
+Nothing. `xcodebuild` signs. Keys stay in the Keychain.
+
+**28. Which paths can the server read?**
+Three fixed file names inside a build folder whose name matches a strict token pattern. Nothing else.
+
+## What needs Tornike
+
+**29. On the phone?**
+Tailscale on, with VPN On Demand. Developer Mode on (already on for Doomile, **checked**). One tap on Install, one on the app icon.
