@@ -1,13 +1,29 @@
 # AirBridge
 
-`airbridge` puts the current build of an iOS app on your iPhone and reads its logs. An agent on the Mac calls it. It works when the phone is next to the Mac, and when the phone is on cellular.
+**Run your iOS app on your iPhone from anywhere, by asking your agent.**
 
-## Setup
+`airbridge` is a command for coding agents on a Mac. It puts the current build of an iOS app on your physical iPhone and reads the app's logs. It works when the phone is next to the Mac, and when the phone is on cellular.
 
-1. On the Mac: Xcode 27 or later, and Tailscale with HTTPS certificates turned on for the tailnet.
-2. On the iPhone: pair it with Xcode once, turn on Developer Mode, and turn on Tailscale with VPN On Demand.
-3. Run `./install.sh`. It installs the `airbridge` command, the log drop-in and the agent skill.
-4. Run `airbridge doctor`. It names each thing that is missing.
+You leave the Mac at home, take the iPhone, and tell Claude Code or Codex: "run it on my iPhone". No cable, no TestFlight, no archive.
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/InsaneArts/airbridge/main/install.sh | sh
+```
+
+The installer builds airbridge from source and puts it in `~/.local/bin`. It gives Claude Code, Codex and pi a skill named `airbridge`. Then run:
+
+```sh
+airbridge doctor
+```
+
+It checks the setup and names each thing that is missing.
+
+## What you need
+
+- **Mac:** Xcode 27 or later. [Tailscale](https://tailscale.com), with HTTPS certificates turned on for the tailnet.
+- **iPhone:** paired with Xcode once, Developer Mode on, and Tailscale on in the same tailnet.
 
 ## Use
 
@@ -20,16 +36,25 @@ airbridge logs      # the app's output
 
 Every command takes `--json`. `run` gives the words after `--` to `xcodebuild`, for example `airbridge run --scheme App -- -skipMacroValidation`.
 
+With an agent, you only ask. The skill tells the agent the commands.
+
 ## How it works
 
-`airbridge run` builds a normal Debug build and then picks one of two transports.
+`airbridge run` builds a normal Debug build and then picks one of two paths.
 
-- **Direct.** When the Mac can reach the phone, `devicectl` installs and launches the app, and its console goes to the log. This needs the phone unlocked. It works on the same network, and from another Wi-Fi when a bridge such as [RoamRun](https://github.com/mh-mobile/RoamRun) runs. AirBridge needs no setting for a bridge.
-- **OTA.** When the Mac cannot reach the phone, `airbridge` packs the same build as an IPA and serves it to the tailnet through `tailscale serve`. You open the link on the phone, tap Install, and open the app. iOS allows no other path on cellular.
+| | Direct | Over the air |
+|---|---|---|
+| When | The Mac can reach the phone | The Mac cannot reach the phone |
+| Where | Same network, or another Wi-Fi with a bridge such as [RoamRun](https://github.com/mh-mobile/RoamRun) | Anywhere, also on cellular |
+| Install | By itself | You tap Install on a page |
+| Launch | By itself, phone unlocked | You tap the app icon |
+| Logs | From the console | The app sends them |
 
-## Logs on OTA
+On cellular, iOS refuses every developer connection, also through a VPN. So `airbridge` packs the same build as an IPA and serves it to your tailnet with `tailscale serve`. Nothing leaves your Mac and your tailnet.
 
-On OTA the app sends its own logs. Add `~/.airbridge/AirBridgeLog.swift` to the app target and call it at launch. `airbridge doctor` prints the line with your Mac's name:
+## Logs after an over-the-air install
+
+The app sends its own logs. Add `~/.airbridge/AirBridgeLog.swift` to the app target and call it at launch. `airbridge doctor` prints the line with your Mac's name:
 
 ```swift
 #if DEBUG
@@ -37,12 +62,41 @@ AirBridgeLog.start(server: URL(string: "https://<mac>.<tailnet>.ts.net:47443")!)
 #endif
 ```
 
-It sends stdout, stderr and the app's own `Logger` entries. Lines from the last second before a crash can be lost.
+It sends stdout, stderr and the app's own `Logger` entries. The file compiles only in Debug builds.
+
+## Limits
+
+- On cellular the install needs two taps. iOS allows no other way.
+- On cellular the download can be slow. When Tailscale has no direct path, it uses a relay: about 0.4 MB per second when measured. `airbridge run` says so with the link.
+- Log lines from the last second before a crash can be lost.
+- The phone must be in the build's provisioning profile.
 
 ## Files
 
-Everything is under `~/.airbridge`: the newest build of each app, the logs, and the server log. The server is a small background process that `run` starts when needed. It stops when the Mac restarts, and the next `run` starts it again. Stop it with `pkill -f "airbridge server"`. Remove the tailnet endpoint with `tailscale serve --https=47443 off`.
+Everything is under `~/.airbridge`: the newest build of each app, the logs, and the server log. The server is a small background process that `run` starts when needed. It stops when the Mac restarts, and the next `run` starts it again.
 
-## Documents
+To remove airbridge:
 
-`docs/research/` has the fact check, `docs/decisions.md` the design decisions, `docs/spec.md` the behavior, and `docs/issues.md` the build record.
+```sh
+tailscale serve --https=47443 off
+pkill -f "airbridge server"
+rm -rf ~/.airbridge ~/.local/bin/airbridge ~/.local/share/airbridge
+rm -rf ~/.claude/skills/airbridge ~/.codex/skills/airbridge ~/.pi/agent/skills/airbridge
+```
+
+## Update
+
+```sh
+airbridge update
+```
+
+## Develop
+
+```sh
+swift test
+./install.sh --here    # install this checkout
+```
+
+`Example/Hello` is a small app for tests on a device. Its `project.yml` says how to generate the project.
+
+`docs/product.md` has the scope, `docs/spec.md` the behavior, `docs/decisions.md` the design decisions, and `docs/research/` the fact check behind them.
