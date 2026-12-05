@@ -3,9 +3,9 @@ import Foundation
 /// The page that the user opens on the phone to install one build.
 ///
 /// It is one file with no outside resource, because the phone reaches only this server. The
-/// look follows the name: the orange is International Orange, the color of flight test and of
-/// the Golden Gate Bridge, and the arc at the top is the bridge from the Mac to the phone. The
-/// arc is also the progress bar: it fills as the build crosses.
+/// look follows the name: the arc at the top is the bridge from the Mac to the phone, and it is
+/// also the progress bar, which fills as the build crosses. The green is the green of a signal
+/// that says "cleared". The look is described in `docs/brand.md`.
 struct InstallPage {
     var app: BuiltApp
     var manifestURL: String
@@ -63,25 +63,26 @@ struct InstallPage {
             <style>
             :root {
               color-scheme: light dark;
-              --orange: oklch(0.68 0.21 40);
-              --on-orange: oklch(0.2 0.03 40);
-              --paper: oklch(0.985 0.004 70);
-              --ink: oklch(0.22 0.01 70);
-              --muted: oklch(0.5 0.012 70);
-              --line: rgb(0 0 0 / 0.09);
-              --track: rgb(0 0 0 / 0.16);
-              --tile: oklch(0.935 0.006 70);
+              --accent: oklch(0.47 0.115 163);
+              --on-accent: oklch(0.99 0 0);
+              --paper: oklch(0.985 0.003 150);
+              --ink: oklch(0.2 0.02 165);
+              --muted: oklch(0.5 0.015 165);
+              --line: rgb(0 40 20 / 0.1);
+              --track: rgb(0 40 20 / 0.2);
+              --tile: oklch(0.94 0.006 160);
               --mono: ui-monospace, "SF Mono", Menlo, monospace;
             }
             @media (prefers-color-scheme: dark) {
               :root {
-                --orange: oklch(0.72 0.18 42);
-                --paper: oklch(0.17 0.005 70);
-                --ink: oklch(0.95 0.004 70);
-                --muted: oklch(0.68 0.01 70);
-                --line: oklch(0.27 0.006 70);
-                --track: oklch(0.36 0.006 70);
-                --tile: oklch(0.24 0.006 70);
+                --accent: oklch(0.8 0.15 161);
+                --on-accent: oklch(0.2 0.04 165);
+                --paper: oklch(0.16 0.008 165);
+                --ink: oklch(0.95 0.005 160);
+                --muted: oklch(0.7 0.012 165);
+                --line: oklch(0.27 0.008 165);
+                --track: oklch(0.38 0.012 165);
+                --tile: oklch(0.23 0.008 165);
               }
             }
             * { box-sizing: border-box; }
@@ -99,7 +100,7 @@ struct InstallPage {
             [hidden] { display: none !important; }
 
             .brand { display: flex; align-items: center; gap: 8px; color: var(--ink); }
-            .brand svg { width: 28px; height: 16px; color: var(--orange); }
+            .brand svg { width: 28px; height: 16px; color: var(--accent); }
             .brand span { font: 600 15px/1 var(--mono); letter-spacing: -0.01em; }
 
             .label, dt, .note h2 {
@@ -109,12 +110,12 @@ struct InstallPage {
             .route svg { display: block; width: 100%; height: auto; overflow: visible; }
             .route path { fill: none; stroke-linecap: round; }
             .route .track { stroke: var(--track); stroke-width: 1.5; stroke-dasharray: 3 6; }
-            .route .crossed { stroke: var(--orange); stroke-width: 3; visibility: hidden; transition: stroke-dashoffset 0.9s linear; }
+            .route .crossed { stroke: var(--accent); stroke-width: 3; visibility: hidden; transition: stroke-dashoffset 0.9s linear; }
             .route .crossed.moving { visibility: visible; }
             .route circle { stroke-width: 1.5; }
-            .route .from { fill: var(--orange); stroke: var(--orange); }
+            .route .from { fill: var(--accent); stroke: var(--accent); }
             .route .to { fill: var(--paper); stroke: var(--track); transition: fill 0.2s ease-out, stroke 0.2s ease-out; }
-            .route .to.arrived { fill: var(--orange); stroke: var(--orange); }
+            .route .to.arrived { fill: var(--accent); stroke: var(--accent); }
             .ends { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; }
             .ends div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
             .ends div:last-child { text-align: right; }
@@ -131,12 +132,12 @@ struct InstallPage {
 
             .action { display: flex; flex-direction: column; gap: 12px; }
             .button {
-              display: block; height: 54px; border-radius: 14px; background: var(--orange); color: var(--on-orange);
+              display: block; height: 54px; border-radius: 14px; background: var(--accent); color: var(--on-accent);
               font-size: 17px; line-height: 54px; font-weight: 650; text-align: center; text-decoration: none;
               -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
               transition: transform 0.12s ease-out, background-color 0.15s ease-out;
             }
-            .button:active { transform: scale(0.98); background: color-mix(in oklch, var(--orange) 88%, black); }
+            .button:active { transform: scale(0.98); background: color-mix(in oklch, var(--accent) 88%, black); }
             .button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
             .button.resting { background: var(--tile); color: var(--muted); pointer-events: none; }
             .status { min-height: 1.45em; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -151,7 +152,7 @@ struct InstallPage {
             .facts > div:last-child { border-bottom: 1px solid var(--line); }
             dd { font: 14px/1.4 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-            footer { font-size: 13px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+            footer { font: 12px/1.3 var(--mono); color: var(--muted); }
 
             @media (prefers-reduced-motion: reduce) {
               .button, .route .crossed, .route .to { transition: none; }
@@ -200,7 +201,7 @@ struct InstallPage {
               \#(factRows)
               </dl>
 
-              <footer>airbridge \#(Release.version). Served over your tailnet. The build stays on your own devices.</footer>
+              <footer>airbridge \#(Release.version)</footer>
             </main>
             <script>
             (() => {
