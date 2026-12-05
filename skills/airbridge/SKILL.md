@@ -1,20 +1,22 @@
 ---
 name: airbridge
-description: Puts the current iOS build on the user's physical iPhone and reads its logs with the `airbridge` CLI, also when the phone is away from the Mac or on cellular. Use when the user asks to run, install or try the app on their iPhone, or asks for logs from the phone.
+description: Runs the current iOS build on the user's physical iPhone or iPad and reads its logs, with the `airbridge` CLI. It works with a cable, on the same Wi-Fi, on another network and on cellular, and it picks the way itself. Use for every request to run, install, try or get logs on a real device ("on my iPhone", "on my phone", "on my device", or the device's name), in place of `devicectl` and Xcode. Not for the Simulator.
 ---
 
 # airbridge
 
-`airbridge` builds the Xcode project in the current folder and gets it onto the paired iPhone. It picks the transport itself. **Direct** installs and launches when the Mac can reach the phone. **OTA** returns a link that the user taps, and works on cellular. Every command takes `--json`.
+`airbridge` builds the Xcode project in the current folder and gets it onto the paired iPhone. Use it for every run on a physical device. Do not check the cable or the network first: `airbridge run` does that and picks the transport. **Direct** installs and launches when the Mac can reach the phone. **OTA** returns a link that the user taps, and works on cellular. Every command takes `--json`.
+
+The user is often away from the Mac and reads your messages on the phone.
 
 ## The loop
 
 1. **Run.** In the project folder: `airbridge run --json`. When it lists several schemes, pass `--scheme`. Put the `xcodebuild` flags that the project's rules name after `--`, as in `airbridge run --scheme App --json -- -skipMacroValidation`. Done when it prints a `status`.
 2. **Act on the status.**
    - `launched`: the app runs on the phone. Go to step 4.
-   - `awaiting_user_install`: send the user the `url` as a plain link on its own line, and the `note` with it: it gives the download size and warns about a slow or missing connection. Tell them to open the link on the iPhone, tap Install, and then open the app from the Home Screen. Go to step 3.
+   - `awaiting_user_install`: send the user the `url` as a plain link on its own line, so that a tap on the phone opens it. Give the `note` with it: it has the download size and warns about a slow or missing connection. Tell them to tap Install, confirm, and then open the app from the Home Screen. Go to step 3.
    - `failed`: do what `error` says. For a locked phone, ask the user to unlock it, then run again.
-3. **Wait for the phone.** Run `airbridge status --json` when the user says they tapped. `downloaded` means the phone has the build. `launched` means the app started. Say "running on your iPhone" only at `launched`.
+3. **Wait for the phone.** Run `airbridge status --json` when the user says they tapped. `downloaded` means the phone has the build: ask them to open the app. `launched` means the app started. Say "running on your iPhone" only at `launched`.
 4. **Read the logs.** `airbridge logs --lines 100`. The file starts again at each `run`.
 
 ## Logs after an OTA install
