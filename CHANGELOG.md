@@ -2,7 +2,7 @@
 
 Each release of airbridge, newest first. Changes that are not in a release yet are under `## Unreleased`.
 
-## Unreleased
+## 0.3.0
 
 **Added**
 - The install page tells you when the download is done and then shows an Open button, for an app with a URL scheme. You no longer look for the app on the Home Screen.

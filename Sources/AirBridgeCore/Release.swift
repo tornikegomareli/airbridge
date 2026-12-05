@@ -2,8 +2,8 @@ import Foundation
 
 /// The release this build is, and the way to get a newer one.
 enum Release {
-    /// Matches the release tag: version 0.2.0 is tagged v0.2.0.
-    static let version = "0.2.0"
+    /// Matches the release tag: version 0.3.0 is tagged v0.3.0.
+    static let version = "0.3.0"
 
     /// Where `install.sh` keeps the source it builds from. It reads the same variable as the installer.
     static var source: URL {
