@@ -21,8 +21,10 @@ Every command takes `--json`. With it, the command prints one JSON object on std
 
 ```
 airbridge run [--scheme S] [--project P | --workspace W] [--configuration C]
-              [--device D] [--transport auto|direct|ota] [--json] [-- xcodebuild flags]
+              [--device D] [--transport auto|direct|ota] [--note TEXT] [--json] [-- xcodebuild flags]
 ```
+
+`--note` takes one line about what changed. The install page shows it.
 
 The words after `--` go to `xcodebuild` unchanged. A project with Swift macros needs `-- -skipMacroValidation` in an unattended build.
 
@@ -102,22 +104,35 @@ Binds `127.0.0.1:47443`. `tailscale serve --bg --https=47443 http://127.0.0.1:47
 | `GET /<token>/` | Install page |
 | `GET /<token>/manifest.plist` | Manifest, `text/xml` |
 | `GET` or `HEAD /<token>/app.ipa` | IPA, `application/octet-stream`. A complete `GET` records `downloaded`. |
-| `GET /<token>/state` | `downloaded` or `waiting`. The install page asks for it. |
+| `GET /<token>/icon.png` | The app's icon, when it has one. |
+| `GET /<token>/state` | JSON for the install page: `state` (`waiting`, `downloading` or `downloaded`), `sent` and `size` in bytes. 404 when the build is gone. |
 | `POST /log` | Appends the lines to the log file. A launch event records `launched`. |
 
 A token is 16 lowercase letters and digits. Any other path gets 404. The server does not support range requests or keep-alive.
 
 ## Install page
 
+The look is in `docs/brand.md`. The page is one file and loads nothing from outside the Mac.
+
+It shows what a developer can check before the install:
+
+- The Mac and the device, at the two ends of an arc.
+- The app's icon, name, version, build number and configuration. An app without an icon file gets the first letter of its name.
+- What changed, when `run` got `--note`.
+- When it was built, the size of the download, the branch and commit with a mark for uncommitted changes, how it is signed and until when, and the bundle ID.
+
+Its behavior:
+
 - A tap on Install starts the iOS install. The button then rests for 20 seconds, because a second tap would install again and close the app.
-- The page asks `state` every 2 seconds. At `downloaded` it waits 4 seconds for iOS to finish, and then shows an Open button.
-- The Open button links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
+- The page asks `state` every second. While the phone downloads, the arc fills with the share that the server has sent, and the page shows the megabytes.
+- At `downloaded` it waits 4 seconds for iOS to finish, and then the button becomes Open. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
+- When `state` answers 404, a newer build has replaced this one, and the page says so.
 
 ## Files
 
 ```
 ~/.airbridge/
-  builds/<token>/app.ipa, manifest.plist, index.html, bundle-id
+  builds/<token>/app.ipa, manifest.plist, index.html, icon.png, bundle-id
   logs/<bundle ID>.log
   events.jsonl        one line per published, downloaded, launched event
   last.json           the last run

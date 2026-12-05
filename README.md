@@ -32,7 +32,7 @@ airbridge status    # launched, awaiting_user_install or downloaded
 airbridge logs      # the app's output
 ```
 
-Every command takes `--json`. `run` gives the words after `--` to `xcodebuild`, for example `airbridge run --scheme App -- -skipMacroValidation`.
+Every command takes `--json`. `run --note "what changed"` puts that line on the install page. `run` gives the words after `--` to `xcodebuild`, for example `airbridge run --scheme App -- -skipMacroValidation`.
 
 With an agent, you only ask. The skill tells the agent the commands.
 
@@ -50,7 +50,7 @@ With an agent, you only ask. The skill tells the agent the commands.
 
 On cellular, iOS refuses every developer connection, also through a VPN. So `airbridge` packs the same build as an IPA and serves it to your tailnet with `tailscale serve`. Nothing leaves your Mac and your tailnet.
 
-The install page stays with you: it tells you when the download is done and then shows an Open button. iOS does not let anything start an app after an install without a tap, so this is the shortest way. The button needs a URL scheme in the app (`CFBundleURLTypes`). Without one, you open the app from the Home Screen.
+The install page shows what you are about to install: the app's icon, the version, the branch and commit, the size, and how it is signed. It stays with you during the install: an arc fills as the build crosses from the Mac to the phone, and then the button becomes Open. iOS does not let anything start an app after an install without a tap, so this is the shortest way. The button needs a URL scheme in the app (`CFBundleURLTypes`). Without one, you open the app from the Home Screen.
 
 ## Logs after an over-the-air install
 
