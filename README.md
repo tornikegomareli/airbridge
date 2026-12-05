@@ -41,7 +41,7 @@ It sends stdout, stderr and the app's own `Logger` entries. Lines from the last 
 
 ## Files
 
-Everything is under `~/.airbridge`: the last 5 builds, the logs, and the server log. The server is a small background process that `run` starts when needed. Stop it with `pkill -f "airbridge server"`. Remove the tailnet endpoint with `tailscale serve --https=47443 off`.
+Everything is under `~/.airbridge`: the newest build of each app, the logs, and the server log. The server is a small background process that `run` starts when needed. Stop it with `pkill -f "airbridge server"`. Remove the tailnet endpoint with `tailscale serve --https=47443 off`.
 
 ## Documents
 

@@ -20,16 +20,19 @@ enum OTA {
         }
         try check(try profile(of: app), for: device, now: Date())
 
+        // One live build per app: a link to an older build must fail, not install old code.
+        removeBuilds(of: app.bundleId, in: store.builds)
+
         let token = newToken()
         let base = "https://\(host):\(Tailscale.port)/\(token)"
         let folder = store.builds.appending(path: token)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(app.bundleId.utf8).write(to: folder.appending(path: "bundle-id"))
 
         try makeIPA(from: app, in: folder)
         try manifest(for: app, ipaURL: "\(base)/app.ipa").write(to: folder.appending(path: "manifest.plist"))
         try Data(installPage(for: app, manifestURL: "\(base)/manifest.plist", built: Date()).utf8)
             .write(to: folder.appending(path: "index.html"))
-        prune(store.builds, keep: 5)
 
         try Server.ensureRunning(store: store, port: Tailscale.port)
         let serve = Shell.run("tailscale", [
@@ -160,17 +163,14 @@ enum OTA {
         return String((0..<16).map { _ in alphabet.randomElement()! })
     }
 
-    /// Deletes all build folders but the newest ones.
-    static func prune(_ builds: URL, keep: Int) {
-        let folders = (try? FileManager.default.contentsOfDirectory(
-            at: builds, includingPropertiesForKeys: [.creationDateKey])) ?? []
-        let newestFirst = folders.sorted {
-            let first = (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            let second = (try? $1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            return first > second
-        }
-        for folder in newestFirst.dropFirst(keep) {
-            try? FileManager.default.removeItem(at: folder)
+    /// Deletes the published builds of one app.
+    static func removeBuilds(of bundleId: String, in builds: URL) {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: builds, includingPropertiesForKeys: nil)) ?? []
+        for folder in folders {
+            let owner = try? String(contentsOf: folder.appending(path: "bundle-id"), encoding: .utf8)
+            if owner == bundleId {
+                try? FileManager.default.removeItem(at: folder)
+            }
         }
     }
 }

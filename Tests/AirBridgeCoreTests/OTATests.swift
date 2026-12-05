@@ -66,6 +66,20 @@ struct OTATests {
         #expect(entries == ["Payload/", "Payload/Hello.app/", "Payload/Hello.app/Hello"])
     }
 
+    @Test func publishingRemovesOlderBuildsOfTheSameAppOnly() throws {
+        let builds = FileManager.default.temporaryDirectory.appending(path: "airbridge-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: builds) }
+        for (token, owner) in [("old1", "dev.airbridge.hello"), ("old2", "dev.airbridge.hello"), ("other", "com.example.other")] {
+            let folder = builds.appending(path: token)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(owner.utf8).write(to: folder.appending(path: "bundle-id"))
+        }
+
+        OTA.removeBuilds(of: "dev.airbridge.hello", in: builds)
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: builds.path) == ["other"])
+    }
+
     @Test func manifestNamesTheIPAAndTheApp() throws {
         let data = try OTA.manifest(for: app, ipaURL: "https://mac.ts.net:47443/t/app.ipa")
         let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])

@@ -50,7 +50,7 @@ From the Mac, through `tailscale serve` on HTTPS port 47443. The tailnet has HTT
 No. RoamRun's server works without them (**research**, claim 8). Add them only if a large IPA fails.
 
 **14. How many builds are kept?**
-The last 5. Older ones are deleted at publish time.
+One per app. A new publish deletes the older builds of the same app. Changed after the first device test: the phone installed an older build again while the new page was open.
 
 ## Logs and status
 
