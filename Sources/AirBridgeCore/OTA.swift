@@ -89,10 +89,15 @@ enum OTA {
     // MARK: Build folder content
 
     /// An IPA is a zip archive with the app in a `Payload` folder.
+    ///
+    /// The archive must hold the app's files and nothing else. By default `ditto` stores the
+    /// extended attributes of each file as an extra `._name` file, and such a file breaks the
+    /// code signature on the device.
     static func makeIPA(from app: BuiltApp, in folder: URL) throws {
+        let plain = ["--norsrc", "--noextattr", "--noqtn", "--noacl"]
         let payload = folder.appending(path: "Payload")
-        let copy = Shell.run("ditto", [app.path.path, payload.appending(path: app.path.lastPathComponent).path])
-        let zip = Shell.run("ditto", ["-c", "-k", "--keepParent", payload.path, folder.appending(path: "app.ipa").path])
+        let copy = Shell.run("ditto", plain + [app.path.path, payload.appending(path: app.path.lastPathComponent).path])
+        let zip = Shell.run("ditto", ["-c", "-k", "--keepParent"] + plain + [payload.path, folder.appending(path: "app.ipa").path])
         try? FileManager.default.removeItem(at: payload)
         guard copy.succeeded, zip.succeeded else {
             throw Failure("Packing the IPA failed. \(copy.stderr) \(zip.stderr)")

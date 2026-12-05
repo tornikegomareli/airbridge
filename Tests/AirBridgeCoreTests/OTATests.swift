@@ -48,6 +48,24 @@ struct OTATests {
     let device = Device(name: "Doomile", udid: "UDID-1", osVersion: "27.2", developerMode: true, state: "unavailable", lastConnection: 0)
     let now = Date(timeIntervalSince1970: 1_000_000)
 
+    @Test func ipaHoldsOnlyTheAppFiles() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "airbridge-test-\(UUID().uuidString)")
+        let bundle = folder.appending(path: "Hello.app")
+        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let binary = bundle.appending(path: "Hello")
+        try Data("binary".utf8).write(to: binary)
+        // An extended attribute, as the build system and macOS add them.
+        #expect(setxattr(binary.path, "com.example.note", "x", 1, 0, 0) == 0)
+
+        let built = BuiltApp(path: bundle, bundleId: "x", name: "Hello", version: "1", executable: "Hello")
+        try OTA.makeIPA(from: built, in: folder)
+
+        let entries = Shell.run("unzip", ["-Z1", folder.appending(path: "app.ipa").path]).stdout
+            .split(separator: "\n").map(String.init)
+        #expect(entries == ["Payload/", "Payload/Hello.app/", "Payload/Hello.app/Hello"])
+    }
+
     @Test func manifestNamesTheIPAAndTheApp() throws {
         let data = try OTA.manifest(for: app, ipaURL: "https://mac.ts.net:47443/t/app.ipa")
         let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
