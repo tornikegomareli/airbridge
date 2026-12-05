@@ -2,6 +2,16 @@
 
 Each release of airbridge, newest first. Changes that are not in a release yet are under `## Unreleased`.
 
+## Unreleased
+
+**Added**
+- The install page tells you when the download is done and then shows an Open button, for an app with a URL scheme. You no longer look for the app on the Home Screen.
+
+**Fixed**
+- The app now sends its waiting log lines when you leave it. Before, lines waited until the app was open again, because iOS suspends an app soon after you leave it.
+- The first message from the app also carries what it prints while it starts.
+- A second tap on Install no longer installs the build again.
+
 ## 0.2.0
 
 **Added**

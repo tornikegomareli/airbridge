@@ -31,7 +31,7 @@ enum OTA {
 
         try makeIPA(from: app, in: folder)
         try manifest(for: app, ipaURL: "\(base)/app.ipa").write(to: folder.appending(path: "manifest.plist"))
-        try Data(installPage(for: app, manifestURL: "\(base)/manifest.plist", built: Date()).utf8)
+        try Data(installPage(for: app, manifestURL: "\(base)/manifest.plist", statePath: "/\(token)/state", built: Date()).utf8)
             .write(to: folder.appending(path: "index.html"))
 
         try Server.ensureRunning(store: store, port: Tailscale.port)
@@ -138,9 +138,15 @@ enum OTA {
         return try PropertyListSerialization.data(fromPropertyList: manifest, format: .xml, options: 0)
     }
 
-    static func installPage(for app: BuiltApp, manifestURL: String, built: Date) -> String {
+    /// The page that the user opens on the phone.
+    ///
+    /// After the tap on Install it asks the server every 2 seconds if the phone has the build.
+    /// Then it shows an Open button, when the app has a URL scheme. iOS gives no way to start
+    /// an app after an install without a tap, so this is the shortest way into the app.
+    static func installPage(for app: BuiltApp, manifestURL: String, statePath: String, built: Date) -> String {
         let name = escapeHTML(app.name)
         let time = built.formatted(date: .abbreviated, time: .shortened)
+        let open = app.urlScheme.map { "<a id=\"open\" class=\"button\" href=\"\($0)://\" hidden>Open \(name)</a>" } ?? ""
         return """
             <!doctype html>
             <html lang="en">
@@ -153,15 +159,46 @@ enum OTA {
             body { font: 17px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 48px 24px; text-align: center; }
             h1 { font-size: 28px; margin: 0 0 4px; }
             p { margin: 0 0 32px; opacity: 0.6; }
-            a { display: block; max-width: 320px; margin: 0 auto 32px; padding: 14px; border-radius: 14px;
+            .button { display: block; max-width: 320px; margin: 0 auto 32px; padding: 14px; border-radius: 14px;
                 background: #0a84ff; color: white; font-weight: 600; text-decoration: none; }
+            .button.busy { opacity: 0.4; pointer-events: none; }
+            [hidden] { display: none !important; }
             </style>
             </head>
             <body>
             <h1>\(name)</h1>
             <p>Version \(escapeHTML(app.version)), built \(escapeHTML(time))</p>
-            <a href="itms-services://?action=download-manifest&amp;url=\(escapeHTML(manifestURL))">Install</a>
-            <p>After the install, open the app from the Home Screen.</p>
+            <a id="install" class="button" href="itms-services://?action=download-manifest&amp;url=\(escapeHTML(manifestURL))">Install</a>
+            <p id="step">Tap Install and confirm.</p>
+            \(open)
+            <script>
+            const install = document.getElementById("install");
+            const step = document.getElementById("step");
+            const open = document.getElementById("open");
+            let asking;
+            install.addEventListener("click", () => {
+              // A second tap would install again and close the app, so the button rests for 20 seconds.
+              setTimeout(() => install.classList.add("busy"), 50);
+              setTimeout(() => install.classList.remove("busy"), 20000);
+              step.textContent = "Confirm the install, and stay on this page.";
+              clearInterval(asking);
+              asking = setInterval(async () => {
+                const state = await fetch("\(statePath)?" + Date.now()).then(r => r.text()).catch(() => "");
+                if (state !== "downloaded") return;
+                clearInterval(asking);
+                install.hidden = true;
+                step.textContent = "Downloaded. iOS is installing it now.";
+                setTimeout(() => {
+                  if (open) {
+                    open.hidden = false;
+                    step.textContent = "If it does not open, wait a moment and tap again.";
+                  } else {
+                    step.textContent = "Installed. Open \(name) from the Home Screen.";
+                  }
+                }, 4000);
+              }, 2000);
+            });
+            </script>
             </body>
             </html>
             """

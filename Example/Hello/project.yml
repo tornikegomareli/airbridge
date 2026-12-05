@@ -19,6 +19,9 @@ targets:
       properties:
         AirBridgeServer: ${AIRBRIDGE_SERVER}
         UILaunchScreen: {}
+        # A URL scheme gives the install page its Open button.
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [airbridge-hello]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.airbridge.hello

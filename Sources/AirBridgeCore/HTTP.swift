@@ -16,6 +16,8 @@ enum Route: Equatable {
     case health
     /// One of the three files of a build folder.
     case file(token: String, name: String)
+    /// Whether the phone has downloaded this build. The install page asks for it.
+    case state(token: String)
     case log
     case notFound
 }
@@ -53,6 +55,7 @@ enum HTTP {
         switch parts.count {
         case 1: return .file(token: token, name: "index.html")
         case 2 where ["manifest.plist", "app.ipa"].contains(parts[1]): return .file(token: token, name: parts[1])
+        case 2 where parts[1] == "state" && method == "GET": return .state(token: token)
         default: return .notFound
         }
     }

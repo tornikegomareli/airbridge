@@ -7,6 +7,8 @@ struct BuiltApp: Equatable {
     var name: String
     var version: String
     var executable: String
+    /// The app's first URL scheme. The install page uses it for its Open button.
+    var urlScheme: String? = nil
 }
 
 /// What to build: the project or workspace, the scheme and the configuration.
@@ -125,8 +127,20 @@ enum Xcode {
             bundleId: bundleId,
             name: info["CFBundleDisplayName"] as? String ?? info["CFBundleName"] as? String ?? executable,
             version: info["CFBundleShortVersionString"] as? String ?? "1.0",
-            executable: executable
+            executable: executable,
+            urlScheme: urlScheme(in: info)
         )
+    }
+
+    /// The first URL scheme of `CFBundleURLTypes`, when it has only the characters a scheme may have.
+    static func urlScheme(in info: [String: Any]) -> String? {
+        let types = info["CFBundleURLTypes"] as? [[String: Any]] ?? []
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        return schemes.first { scheme in
+            scheme.first?.isLetter == true && scheme.unicodeScalars.allSatisfy {
+                $0.isASCII && ($0.properties.isAlphabetic || $0.properties.numericType != nil || "+-.".unicodeScalars.contains($0))
+            }
+        }
     }
 
     static func lastLines(_ text: String, _ count: Int) -> String {

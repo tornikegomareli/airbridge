@@ -102,9 +102,16 @@ Binds `127.0.0.1:47443`. `tailscale serve --bg --https=47443 http://127.0.0.1:47
 | `GET /<token>/` | Install page |
 | `GET /<token>/manifest.plist` | Manifest, `text/xml` |
 | `GET` or `HEAD /<token>/app.ipa` | IPA, `application/octet-stream`. A complete `GET` records `downloaded`. |
+| `GET /<token>/state` | `downloaded` or `waiting`. The install page asks for it. |
 | `POST /log` | Appends the lines to the log file. A launch event records `launched`. |
 
 A token is 16 lowercase letters and digits. Any other path gets 404. The server does not support range requests or keep-alive.
+
+## Install page
+
+- A tap on Install starts the iOS install. The button then rests for 20 seconds, because a second tap would install again and close the app.
+- The page asks `state` every 2 seconds. At `downloaded` it waits 4 seconds for iOS to finish, and then shows an Open button.
+- The Open button links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
 
 ## Files
 

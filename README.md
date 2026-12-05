@@ -47,10 +47,12 @@ With an agent, you only ask. The skill tells the agent the commands.
 | When | The Mac can reach the phone | The Mac cannot reach the phone |
 | Where | Same network, or another Wi-Fi with a bridge such as [RoamRun](https://github.com/mh-mobile/RoamRun) | Anywhere, also on cellular |
 | Install | By itself | You tap Install on a page |
-| Launch | By itself, phone unlocked | You tap the app icon |
+| Launch | By itself, phone unlocked | You tap Open on the page |
 | Logs | From the console | The app sends them |
 
 On cellular, iOS refuses every developer connection, also through a VPN. So `airbridge` packs the same build as an IPA and serves it to your tailnet with `tailscale serve`. Nothing leaves your Mac and your tailnet.
+
+The install page stays with you: it tells you when the download is done and then shows an Open button. iOS does not let anything start an app after an install without a tap, so this is the shortest way. The button needs a URL scheme in the app (`CFBundleURLTypes`). Without one, you open the app from the Home Screen.
 
 ## Logs after an over-the-air install
 
@@ -66,7 +68,7 @@ It sends stdout, stderr and the app's own `Logger` entries. The file compiles on
 
 ## Limits
 
-- On cellular the install needs two taps. iOS allows no other way.
+- On cellular the install needs a tap on Install and a tap on Open. iOS allows no other way.
 - On cellular the download can be slow. When Tailscale has no direct path, it uses a relay: about 0.4 MB per second when measured. `airbridge run` says so with the link.
 - Log lines from the last second before a crash can be lost.
 - The phone must be in the build's provisioning profile.

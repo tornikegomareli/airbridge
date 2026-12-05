@@ -23,6 +23,8 @@ struct HTTPTests {
         ("GET", "/\(token)/manifest.plist", .file(token: token, name: "manifest.plist")),
         ("HEAD", "/\(token)/app.ipa", .file(token: token, name: "app.ipa")),
         ("POST", "/log", .log),
+        ("GET", "/\(token)/state", .state(token: token)),
+        ("HEAD", "/\(token)/state", .notFound),
         ("GET", "/\(token)/meta.json", .notFound),
         ("GET", "/\(token)/../last.json", .notFound),
         ("GET", "/../../etc/passwd", .notFound),
@@ -101,9 +103,19 @@ struct OTATests {
     }
 
     @Test func installPageEscapesAndLinks() {
-        let page = OTA.installPage(for: app, manifestURL: "https://mac.ts.net:47443/t/manifest.plist", built: now)
+        let page = OTA.installPage(for: app, manifestURL: "https://mac.ts.net:47443/t/manifest.plist", statePath: "/t/state", built: now)
         #expect(page.contains("Hello &lt;App&gt;"))
         #expect(page.contains(#"href="itms-services://?action=download-manifest&amp;url=https://mac.ts.net:47443/t/manifest.plist""#))
+        #expect(page.contains(#"fetch("/t/state?""#))
+        // No URL scheme, so no Open button.
+        #expect(!page.contains(#"id="open""#))
+    }
+
+    @Test func installPageOpensTheAppByItsScheme() {
+        var withScheme = app
+        withScheme.urlScheme = "hello-app"
+        let page = OTA.installPage(for: withScheme, manifestURL: "https://mac/t/manifest.plist", statePath: "/t/state", built: now)
+        #expect(page.contains(#"<a id="open" class="button" href="hello-app://" hidden>Open Hello &lt;App&gt;</a>"#))
     }
 
     @Test func tokensPassTheRouteCheck() {

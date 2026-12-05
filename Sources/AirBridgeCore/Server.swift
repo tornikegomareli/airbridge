@@ -84,6 +84,10 @@ enum Server {
                 store.record(Event(kind: .downloaded, time: Date(), token: token))
             }
 
+        case .state(let token):
+            let downloaded = store.recordedEvents().contains { $0.kind == .downloaded && $0.token == token }
+            respond(client, status: 200, type: "text/plain", body: Data((downloaded ? "downloaded" : "waiting").utf8))
+
         case .log:
             guard let post = try? JSONDecoder().decode(LogPost.self, from: body), isBundleId(post.bundle) else {
                 log(400, respond(client, status: 400, type: "text/plain", body: Data("bad log post".utf8)))

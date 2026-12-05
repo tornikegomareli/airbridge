@@ -37,6 +37,15 @@ struct XcodeTests {
         #expect(try Xcode.appPath(fromBuildSettings: Data(json.utf8)).path == "/d/Debug-iphoneos/Hello.app")
     }
 
+    @Test func readsTheFirstUsableURLScheme() {
+        let info: [String: Any] = ["CFBundleURLTypes": [
+            ["CFBundleURLSchemes": ["bad scheme\"", "my-app"]],
+            ["CFBundleURLSchemes": ["other"]],
+        ]]
+        #expect(Xcode.urlScheme(in: info) == "my-app")
+        #expect(Xcode.urlScheme(in: [:]) == nil)
+    }
+
     @Test func keepsEachErrorLineOnce() {
         let log = "note: x\n/a.swift:1:1: error: boom\n/a.swift:1:1: error: boom\nwarning: y\nerror: signing"
         #expect(Xcode.errorLines(inBuildLog: log) == "/a.swift:1:1: error: boom\nerror: signing")
