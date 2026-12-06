@@ -11,6 +11,9 @@ Each release of airbridge, newest first. Changes that are not in a release yet a
 - `airbridge run --note "what changed"` puts that line on the install page.
 - The page says when a newer build has replaced the one it shows.
 
+**Fixed**
+- The Open button now waits until iOS has finished the install: 10 seconds, and more for a large app. Before, a tap right after the download failed, because iOS could not open the app yet.
+
 ## 0.3.0
 
 **Added**
