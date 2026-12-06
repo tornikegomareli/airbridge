@@ -2,7 +2,7 @@
 
 Each release of airbridge, newest first. Changes that are not in a release yet are under `## Unreleased`.
 
-## Unreleased
+## 0.4.0
 
 **Added**
 - A new install page with the AirBridge look. It shows the app's icon, the version and build number, the branch and commit, the size, and how the build is signed.
