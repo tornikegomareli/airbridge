@@ -3,7 +3,7 @@
 <h3 align="center">Run your iOS app on your iPhone from anywhere, by asking your agent.</h3>
 
 <p align="center">
-  <img src=".github/assets/hero.jpg" width="100%" alt="A package flies along an arc of light from a laptop to a phone" />
+  <img src=".github/assets/hero.png" width="100%" alt="airbridge: a package flies along an arc from your Mac, at home, to your iPhone, anywhere" />
 </p>
 
 <p align="center"><a href="https://tryairbridge.com">tryairbridge.com</a></p>
