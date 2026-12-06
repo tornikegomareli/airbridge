@@ -1,10 +1,24 @@
-# AirBridge
+<h1 align="center">AirBridge</h1>
 
-**Run your iOS app on your iPhone from anywhere, by asking your agent.**
+<h3 align="center">Run your iOS app on your iPhone from anywhere, by asking your agent.</h3>
+
+<p align="center">
+  <img src=".github/assets/hero.jpg" width="100%" alt="A package flies along an arc of light from a laptop to a phone" />
+</p>
+
+<p align="center"><a href="https://tryairbridge.com">tryairbridge.com</a></p>
 
 `airbridge` is a command for coding agents on a Mac. It puts the current build of an iOS app on your physical iPhone and reads the app's logs. It works when the phone is next to the Mac, and when the phone is on cellular.
 
-You leave the Mac at home, take the iPhone, and tell Claude Code or Codex: "run it on my iPhone". No cable, no TestFlight, no archive.
+## Leave the Mac at home
+
+You take the iPhone and tell Claude Code or Codex: "run it on my iPhone". The agent builds on the Mac, and the build crosses to the phone. No cable, no TestFlight, no archive.
+
+<p align="center">
+  <img src=".github/assets/session.jpg" width="100%" alt="One real session: the install page on the phone on the left, the agent's terminal on the Mac on the right" />
+</p>
+
+This is one real session, with the phone on 5G: 67 seconds from the message to the running app.
 
 ## Set up
 
@@ -90,10 +104,6 @@ rm -rf ~/.claude/skills/airbridge ~/.codex/skills/airbridge ~/.pi/agent/skills/a
 airbridge update
 ```
 
-## License
-
-MIT. See `LICENSE`.
-
 ## Develop
 
 ```sh
@@ -104,3 +114,7 @@ swift test
 `Example/Hello` is a small app for tests on a device. Its `project.yml` says how to generate the project.
 
 `docs/product.md` has the scope, `docs/spec.md` the behavior, `docs/decisions.md` the design decisions, and `docs/research/` the fact check behind them.
+
+## License
+
+[MIT License](LICENSE).
