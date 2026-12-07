@@ -155,6 +155,15 @@ struct OTATests {
         #expect(page.contains(#""open":"hello-app:\/\/""#))
     }
 
+    @Test func installPageLoadsNothingFromOutsideTheMac() {
+        let page = page(icon: "/t/icon.png")
+        // The font is inside the page. No stylesheet, script, picture or font comes from another address.
+        #expect(page.contains(#"url("data:font/woff2;base64,"#))
+        #expect(!page.contains("<link"))
+        #expect(!page.contains(#"src="http"#))
+        #expect(!page.contains(#"url("http"#))
+    }
+
     @Test func aValueCannotLeaveTheScript() {
         var hostile = app
         hostile.name = #"</script><script>alert(1)</script>"#
