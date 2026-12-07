@@ -3,7 +3,9 @@
 <h3 align="center">Run your iOS app on your iPhone from anywhere, by asking your agent.</h3>
 
 <p align="center">
-  <img src=".github/assets/hero.gif" width="100%" alt="A package flies along an arc from your Mac, at home, to your iPhone, anywhere" />
+  <img src=".github/assets/hero.jpg" width="100%" alt="You would need a 4.1 km cable. Or airbridge. A cable crosses San Francisco from your Mac, at home, to you, 4.1 km away." />
+  <br />
+  <sub>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</sub>
 </p>
 
 <p align="center"><a href="https://tryairbridge.com">tryairbridge.com</a></p>
