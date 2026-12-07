@@ -106,3 +106,14 @@ Three fixed file names inside a build folder whose name matches a strict token p
 
 **29. On the phone?**
 Tailscale on, with VPN On Demand. Developer Mode on (already on for Doomile, **checked**). One tap on Install, one on the app icon.
+
+## The look of the install page
+
+**30. How does the install page look?**
+Date: 2026-12-07. As the landing page: a clear sky, Allo Round, white cards and one green, with the arch of the brand between the Mac and the phone as the progress bar. Tornike chose it from five versions that ran side by side in a lab: the page of 0.4.0, Map, Arch, Steps and Drop. Arch won.
+
+- Map showed the clay map of the landing page, with the build flying over the city. Rejected: the page cannot know where the Mac and the phone are, so the map can only be a stage, and it costs a picture of 115 KB.
+- Steps showed one plain card with the way of the build as four steps. Rejected: the least of the brand.
+- Drop let the package come down by parachute onto the icon. Rejected: the most motion, and the facts of the build were behind a tap.
+
+The font is inside the page, 106 KB as Base64, because the page loads nothing from outside the Mac. The round font of iOS would cost nothing, but its letters are not those of the brand. The page stays light or dark as the phone is. **checked** in Chrome and in WebKit on this Mac, with a stand-in for the Mac's answers; **open** on the phone.

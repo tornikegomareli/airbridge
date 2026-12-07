@@ -1,39 +1,39 @@
 # AirBridge brand
 
-The brand comes from the name: a bridge through the air, from the Mac to the phone.
+The brand comes from the name: a bridge through the air, from the Mac to the phone. Its look is that of the landing page, tryairbridge.com: a clear sky, round heavy letters, white cards and one green.
 
 ## Mark
 
-An arc between two points. The left point is the Mac and the right point is the phone. The file is `docs/brand/mark.svg`.
+An arch between two points. The left point is the Mac and the right point is the phone. The file is `docs/brand/mark.svg`.
 
-The mark is also the progress bar of the install page. The arc starts as a dashed line, and a small package flies along it while the build downloads. The arc fills with the accent behind the package. Use the arc for a real connection or real progress, and for nothing else.
+The mark is also the progress bar of the install page. The arch starts as a dotted line, and a small package rides it while the build downloads. Behind the package the arch is green on a white band. Use the arch for a real connection or real progress, and for nothing else.
 
 The package is always where the download is. It never moves by itself.
 
 ## Color
 
-One color: emerald, the green of a signal that says "cleared". A control tower shows a steady green light to an aircraft that may land. Here it marks the build that may cross.
-
-| Token | Light | Dark |
+| Token | Day | Night |
 |---|---|---|
-| Accent | `oklch(0.47 0.115 163)` | `oklch(0.8 0.15 161)` |
-| Text on accent | `oklch(0.99 0 0)` | `oklch(0.2 0.04 165)` |
-| Paper | `oklch(0.985 0.003 150)` | `oklch(0.16 0.008 165)` |
-| Ink | `oklch(0.2 0.02 165)` | `oklch(0.95 0.005 160)` |
-| Muted | `oklch(0.5 0.015 165)` | `oklch(0.7 0.012 165)` |
+| Sky, the page | `#dcefff` | `#17183f` |
+| Ink | `#17183f` | `#ffffff` |
+| Small words on the sky | `#3a4378` | `#b9c1ee` |
+| Small words on a card | `#6874a6` | `#9aa5d6` |
+| Card | `#ffffff` | `#23255a` |
+| Accent | `#4edb9e` | `#4edb9e` |
+| The name | `#009a62` | `#ffffff` |
 
 - The accent marks the one thing to do on a screen, and the path already crossed.
-- In light mode the accent is deep, with white text. In dark mode it is bright, with dark text.
-- The neutral colors lean slightly to green, so they agree with the accent.
-- No orange. It reads as the color of another product.
+- Words on the accent are the dark blue `#17183f`, by day and by night.
+- The green of the name is for large letters only. On the sky it is too weak for small words.
+- Yellow `#ffc933` is the face of the phone, and pink `#ff6f9c` is the heart when a build has come. They have no other use.
+- The page follows the phone: day when the phone is in light mode, night when it is in dark mode. At night a shadow does not show, so a thin light line stands in for it, and the crossed arch glows.
 
 ## Type
 
-- Words: the system font.
-- Facts and the name `airbridge`: the system monospace font. The name is lowercase, because it is a command.
-- Labels: monospace, uppercase, 11 px, wide letter spacing.
+- Words and the name `airbridge`: Allo Round, by Josh Puckett, at the weights 900, 700 and 500. The name is lowercase, because it is a command.
+- Facts of a build, such as the commit and the bundle ID: the system monospace font.
 
-No web font, because the install page loads nothing from outside the Mac.
+Allo is under the SIL Open Font License. The files and the license are in `docs/brand/fonts`. The install page loads nothing from outside the Mac, so it carries the font inside itself: `scripts/embed-fonts.sh` writes it into `Sources/AirBridgeCore/InstallFonts.swift`.
 
 ## Voice
 

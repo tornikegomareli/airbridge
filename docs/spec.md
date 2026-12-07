@@ -112,11 +112,11 @@ A token is 16 lowercase letters and digits. Any other path gets 404. The server 
 
 ## Install page
 
-The look is in `docs/brand.md`. The page is one file and loads nothing from outside the Mac.
+The look is in `docs/brand.md`. The page is one file and loads nothing from outside the Mac: its font is inside it. It is light or dark as the phone is.
 
 It shows what a developer can check before the install:
 
-- The Mac and the device, at the two ends of an arc.
+- The Mac and the device, at the two feet of an arch. Under the Mac it says when it built the app, and under the device what the device does now.
 - The app's icon, name, version, build number and configuration. An app without an icon file gets the first letter of its name.
 - What changed, when `run` got `--note`.
 - When it was built, the size of the download, the branch and commit with a mark for uncommitted changes, how it is signed and until when, and the bundle ID.
@@ -125,11 +125,11 @@ Its behavior:
 
 - A tap on Install starts the iOS install. The button then rests for 20 seconds, because a second tap would install again and close the app.
 - The page asks `state` every second. While the phone downloads, a package flies along the arc to the share that the server has sent, the arc fills behind it, and the page shows the megabytes and the speed. The app's icon is dim and carries a round progress, as an app that installs on the Home Screen. The server reports in uneven steps, and the package follows them smoothly.
-- At `downloaded` the package lands on the device's end of the arc, a ring goes out once, and the icon becomes clear and settles. The button becomes Open after the landing, and not before 4 seconds have passed, so iOS has time to finish. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
+- At `downloaded` the package lands on the device's end of the arc, a ring goes out once, the face of the device shows the app, and the icon becomes clear and settles. The button becomes Open after the landing, and not before 4 seconds have passed, so iOS has time to finish. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
 - When `state` answers 404, a newer build has replaced this one, and the page says so.
 - With reduced motion turned on, the package moves along the arc without the smooth follow and the bob.
 
-The flight and the arrival were chosen in two labs, `lab/route` and `lab/page`. Each keeps the choice in its `chosen.json`. Run `python3 lab/serve.py` to open them.
+The flight and the arrival were chosen in two labs, `lab/route` and `lab/page`. Each keeps the choice in its `chosen.json`. Run `python3 lab/serve.py` to open them. The look was chosen from five versions: decision 30 in `docs/decisions.md`.
 
 ## Files
 
