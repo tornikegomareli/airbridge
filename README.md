@@ -17,7 +17,7 @@
 You are remotely connected to your agent and working on your iOS app from your phone, but the problem is that you are developing it blindly. Now, with AirBridge, you can remotely install builds on your device from anywhere, test them, and continue prompting
 
 <p align="center">
-  <img src=".github/assets/session.jpg" width="100%" alt="One real session: the install page on the phone on the left, the agent's terminal on the Mac on the right" />
+  <img src=".github/assets/session.webp" width="100%" alt="One real session, on a map. On the left the Mac at home: the agent edits the app, builds it and sends a link. On the right the iPhone, out in the city: the install page, the package that crosses, and then the app with its new heart button." />
 </p>
 
 This is one session, with the phone on another network
