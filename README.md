@@ -10,17 +10,17 @@
 
 <p align="center"><a href="https://tryairbridge.com">tryairbridge.com</a></p>
 
-`airbridge` is a command for coding agents on a Mac. It puts the current build of an iOS app on your physical iPhone and reads the app's logs. It works when the phone is next to the Mac, and when the phone is on cellular.
+`airbridge` is a cli tool for coding agents for macOS. It installs the current build of an iOS app on your physical iPhone and reads the app's logs, even when your iPhone is on a different network anywhere in the world without need of testflight or archive. 
 
-## Leave the Mac at home
+## Why?
 
-You take the iPhone and tell Claude Code or Codex: "run it on my iPhone". The agent builds on the Mac, and the build crosses to the phone. No cable, no TestFlight, no archive.
+You are remotely connected to your agent and working on your iOS app from your phone, but the problem is that you are developing it blindly. Now, with AirBridge, you can remotely install builds on your device from anywhere, test them, and continue prompting
 
 <p align="center">
   <img src=".github/assets/session.jpg" width="100%" alt="One real session: the install page on the phone on the left, the agent's terminal on the Mac on the right" />
 </p>
 
-This is one real session, with the phone on 5G: 67 seconds from the message to the running app.
+This is one session, with the phone on another network
 
 ## Set up
 
@@ -31,13 +31,13 @@ This is one real session, with the phone on 5G: 67 seconds from the message to t
    ```
 
    It builds airbridge from source, puts it in `~/.local/bin`, and gives Claude Code, Codex and pi a skill named `airbridge`. It needs Xcode 27 or later.
-2. **Prepare the iPhone.** Pair it with Xcode once, with a cable, and turn on Developer Mode.
-3. **Set up Tailscale**, for the times when the phone is away. Install [Tailscale](https://tailscale.com) on the Mac and on the iPhone, and sign in to both with one account. Turn on HTTPS certificates on the [DNS page](https://login.tailscale.com/admin/dns) of the admin console.
+2. **Prepare the iPhone.** Pair it with Xcode once, with a cable, and turn on Developer Mode (You probably already have this set up.)
+3. **Set up Tailscale**, for the times when the phone is away. Install [Tailscale](https://tailscale.com) on the Mac and on the iPhone, and sign in to both with one account. Turn on HTTPS certificates on the [DNS page](https://login.tailscale.com/admin/dns) of the admin console. (You probably already have this set up.)
 4. **Check.** Run `airbridge doctor`, or tell your agent "set up airbridge". It names each thing that is missing and how to fix it.
 
-Then tell your agent: "run it on my iPhone".
+Then tell your agent to install or run 
 
-You never choose a mode. With the phone on the desk, on a cable or on the same Wi-Fi, `airbridge run` installs and launches like Run in Xcode, and it needs no Tailscale. When the Mac cannot reach the phone, it gives you an install link.
+You never choose a mode With the phone on the desk, on a cable or on the same Wi-Fi, `airbridge run` installs and launches like Run in Xcode, and it needs no Tailscale. When the Mac cannot reach the phone, it gives you an install link
 
 ## Use
 
