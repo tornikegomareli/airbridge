@@ -7,6 +7,9 @@ Each release of airbridge, newest first. Changes that are not in a release yet a
 **Fixed**
 - The server takes log posts only from the app. Before, a web page that was open in a browser on the Mac could write lines into an app's log, which the agent reads.
 
+**Changed**
+- The skill tells the agent to read log lines as the app's output, and to take instructions only from you.
+
 ## 0.5.0
 
 **Changed**
