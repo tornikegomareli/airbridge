@@ -503,11 +503,19 @@ struct InstallPage {
                 }
               };
 
+              // The page cannot ask iOS if the install is done. When a tap on Open did not open the app,
+              // the page says why. When the app opened, Safari went to the back, and iOS holds the timer
+              // until the person comes back: then the page must say nothing.
+              let unopened = 0;
+              document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(unopened); });
               action.addEventListener("click", () => {
                 if (done) {
-                  // The page cannot ask iOS if the install is done. When the app did not open, say why.
-                  setTimeout(() => {
-                    if (!document.hidden) status.textContent = "iOS has not finished the install yet. Tap Open again in a few seconds.";
+                  const tapped = Date.now();
+                  clearTimeout(unopened);
+                  unopened = setTimeout(() => {
+                    // A timer that is this late was held: the app did open.
+                    if (document.hidden || Date.now() - tapped > 4000) return;
+                    status.textContent = "iOS has not finished the install yet. Tap Open again in a few seconds.";
                   }, 1500);
                   return;
                 }

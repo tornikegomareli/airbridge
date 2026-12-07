@@ -138,6 +138,11 @@ struct OTATests {
         #expect(page.contains("prefers-reduced-motion"))
     }
 
+    @Test func installPageSaysNothingWhenTheAppOpened() {
+        // Safari goes to the back when the app opens. The line about an unfinished install is then dropped.
+        #expect(page(scheme: "hello-app").contains("if (document.hidden) clearTimeout(unopened)"))
+    }
+
     @Test func installPageLeavesOutWhatItDoesNotKnow() {
         let page = page()
         #expect(!page.contains("<dt>Source</dt>"))

@@ -125,7 +125,7 @@ Its behavior:
 
 - A tap on Install starts the iOS install. The button then rests for 20 seconds, because a second tap would install again and close the app.
 - The page asks `state` every second. While the phone downloads, a package flies along the arc to the share that the server has sent, the arc fills behind it, and the page shows the megabytes and the speed. The app's icon is dim and carries a round progress, as an app that installs on the Home Screen. The server reports in uneven steps, and the package follows them smoothly.
-- At `downloaded` the package lands on the device's end of the arc, a ring goes out once, the face of the device shows the app, and the icon becomes clear and settles. The button becomes Open after the landing, and not before 4 seconds have passed, so iOS has time to finish. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
+- At `downloaded` the package lands on the device's end of the arc, a ring goes out once, the face of the device shows the app, and the icon becomes clear and settles. The button becomes Open after the landing, and not before 10 seconds have passed (more for a large app, at most 30), so iOS has time to finish. When a tap on Open does not open the app, the page says after 1.5 seconds that iOS has not finished. When the app opened, the page says nothing on the return to it. It links to the first URL scheme of the app (`CFBundleURLTypes`). An app without a scheme gets the text "Open the app from the Home Screen".
 - When `state` answers 404, a newer build has replaced this one, and the page says so.
 - With reduced motion turned on, the package moves along the arc without the smooth follow and the bob.
 

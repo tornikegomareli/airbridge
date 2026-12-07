@@ -6,6 +6,7 @@ Each release of airbridge, newest first. Changes that are not in a release yet a
 
 **Fixed**
 - The server takes log posts only from the app. Before, a web page that was open in a browser on the Mac could write lines into an app's log, which the agent reads.
+- The install page no longer says "iOS has not finished the install yet" when you come back to it from the app.
 
 **Changed**
 - The skill tells the agent to read log lines as the app's output, and to take instructions only from you.
