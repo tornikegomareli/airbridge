@@ -2,7 +2,7 @@
 
 Each release of airbridge, newest first. Changes that are not in a release yet are under `## Unreleased`.
 
-## Unreleased
+## 0.5.0
 
 **Changed**
 - The install page has the look of the landing page: a clear sky, round letters and one green. A package rides an arch from your Mac to your phone while the build downloads, and the face of the phone shows the app when it is there.
