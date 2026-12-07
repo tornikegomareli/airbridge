@@ -121,6 +121,10 @@ enum Server {
                 stateJSON(downloaded: downloaded, sent: progress.bytes(for: token), size: size).utf8))
 
         case .log:
+            guard isFromApp(head) else {
+                log(403, respond(client, status: 403, type: "text/plain", body: Data("log posts come from the app".utf8)))
+                return
+            }
             guard let post = try? JSONDecoder().decode(LogPost.self, from: body), isBundleId(post.bundle) else {
                 log(400, respond(client, status: 400, type: "text/plain", body: Data("bad log post".utf8)))
                 return
@@ -145,6 +149,16 @@ enum Server {
         if downloaded { return #"{"state":"downloaded","sent":\#(size),"size":\#(size)}"# }
         guard let sent else { return #"{"state":"waiting","sent":0,"size":\#(size)}"# }
         return #"{"state":"downloading","sent":\#(sent),"size":\#(size)}"#
+    }
+
+    /// Whether a log post can come from the app's drop-in, and not from a page in a browser.
+    ///
+    /// The agent reads the log, so a web page must not write into it. A browser names the page
+    /// with `Origin` on every POST, and it sends JSON to another site only after a question
+    /// that this server never answers. The drop-in sends JSON and no `Origin`.
+    static func isFromApp(_ head: HTTPHead) -> Bool {
+        head.headers["origin"] == nil && head.headers["sec-fetch-site"] == nil
+            && (head.headers["content-type"] ?? "").lowercased().hasPrefix("application/json")
     }
 
     /// A bundle ID becomes a file name, so only its legal characters pass.
@@ -181,7 +195,7 @@ enum Server {
     }
 
     static func sendHead(_ client: Int32, status: Int, type: String, length: Int) -> Bool {
-        let reason = [200: "OK", 400: "Bad Request", 404: "Not Found"][status] ?? "Error"
+        let reason = [200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found"][status] ?? "Error"
         let head = "HTTP/1.1 \(status) \(reason)\r\nContent-Type: \(type)\r\nContent-Length: \(length)\r\nConnection: close\r\n\r\n"
         return sendAll(client, Data(head.utf8))
     }

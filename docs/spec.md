@@ -106,7 +106,7 @@ Binds `127.0.0.1:47443`. `tailscale serve --bg --https=47443 http://127.0.0.1:47
 | `GET` or `HEAD /<token>/app.ipa` | IPA, `application/octet-stream`. A complete `GET` records `downloaded`. |
 | `GET /<token>/icon.png` | The app's icon, when it has one. |
 | `GET /<token>/state` | JSON for the install page: `state` (`waiting`, `downloading` or `downloaded`), `sent` and `size` in bytes. 404 when the build is gone. |
-| `POST /log` | Appends the lines to the log file. A launch event records `launched`. |
+| `POST /log` | Appends the lines to the log file. A launch event records `launched`. Only the app may post: a request with an `Origin` header, or with a body that is not `application/json`, gets 403. |
 
 A token is 16 lowercase letters and digits. Any other path gets 404. The server does not support range requests or keep-alive.
 

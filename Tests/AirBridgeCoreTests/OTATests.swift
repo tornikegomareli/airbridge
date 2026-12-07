@@ -180,6 +180,18 @@ struct OTATests {
         #expect(Server.stateJSON(downloaded: true, sent: nil, size: 100) == #"{"state":"downloaded","sent":100,"size":100}"#)
     }
 
+    @Test func logPostsComeFromTheAppOnly() {
+        func post(_ headers: [String: String]) -> HTTPHead { HTTPHead(method: "POST", path: "/log", headers: headers) }
+        // The drop-in sends JSON and names no page.
+        #expect(Server.isFromApp(post(["content-type": "application/json"])))
+        // A page in a browser names itself, also when it sends JSON.
+        #expect(!Server.isFromApp(post(["content-type": "application/json", "origin": "https://example.com"])))
+        #expect(!Server.isFromApp(post(["content-type": "application/json", "sec-fetch-site": "cross-site"])))
+        // What a page may send to another site without a question first.
+        #expect(!Server.isFromApp(post(["content-type": "text/plain"])))
+        #expect(!Server.isFromApp(post([:])))
+    }
+
     @Test func signingIsSaidInWords() {
         let expiry = Date(timeIntervalSince1970: 1_000_000)
         let day = expiry.formatted(date: .abbreviated, time: .omitted)

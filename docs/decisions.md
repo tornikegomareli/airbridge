@@ -102,6 +102,9 @@ Nothing. `xcodebuild` signs. Keys stay in the Keychain.
 **28. Which paths can the server read?**
 Three fixed file names inside a build folder whose name matches a strict token pattern. Nothing else.
 
+**31. Who may post logs?**
+Date: 2026-12-07. The app, and no web page. The agent reads the log, so the log is a way to talk to the agent. Until 0.5.0 a page that was open in a browser on the Mac could post lines to `127.0.0.1:47443/log`. Now the server refuses a post that a browser sent: one with an `Origin` header, or with a body that is not `application/json`. A device in the tailnet can still post. That is the trust of decision 26, and the skill tells the agent to read log lines as the app's output. A key in the app was rejected: the app is signed before its build has a token, and a key in the start line is one more thing to set up.
+
 ## What needs Tornike
 
 **29. On the phone?**
